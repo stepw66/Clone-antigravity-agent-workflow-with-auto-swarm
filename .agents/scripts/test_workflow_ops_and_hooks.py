@@ -432,5 +432,58 @@ class TestVerifyWorkflow(unittest.TestCase):
             self.assertFalse(any("scratch" in e for e in errors))
 
 
+class TestAutoInstaller(unittest.TestCase):
+    def _build_sample_zip(self) -> bytes:
+        import io
+        import zipfile
+
+        buf = io.BytesIO()
+        prefix = "Antigravity-Agent-Workflow-with-Auto-Swarm-main/"
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr(prefix + "AGENTS.md", "# Workflow\n")
+            zf.writestr(prefix + "MANUAL_EN.md", "# Manual EN\n")
+            zf.writestr(prefix + "MANUAL_TH.md", "# Manual TH\n")
+            zf.writestr(prefix + "README.md", "# Template README (must not overwrite user)\n")
+            zf.writestr(prefix + "LICENSE", "GPL-3.0\n")
+            zf.writestr(prefix + ".agents/hooks.json", '{"h": {"command": "python scripts/workflow_hooks.py session-start"}}\n')
+            zf.writestr(prefix + "artifacts/README.md", "# Artifacts\n")
+        return buf.getvalue()
+
+    def test_install_preserves_user_files_guards_overwrite_and_updates_gitignore(self) -> None:
+        if str(TEMPLATE_ROOT) not in sys.path:
+            sys.path.insert(0, str(TEMPLATE_ROOT))
+        import install
+
+        sample_zip = self._build_sample_zip()
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / "README.md").write_text("# My Existing Project\n", encoding="utf-8")
+            (project / ".gitignore").write_text("node_modules/\n", encoding="utf-8")
+
+            rc = install.install_from_zip_bytes(sample_zip, project, force=False, skip_verify=True)
+            self.assertEqual(rc, 0)
+            self.assertTrue((project / "AGENTS.md").is_file())
+            self.assertTrue((project / ".agents" / "hooks.json").is_file())
+            self.assertTrue((project / "artifacts" / "README.md").is_file())
+            self.assertTrue((project / "MANUAL_EN.md").is_file())
+            self.assertTrue((project / "MANUAL_TH.md").is_file())
+            self.assertEqual((project / "README.md").read_text(encoding="utf-8"), "# My Existing Project\n")
+            self.assertFalse((project / "LICENSE").exists())
+
+            gi = (project / ".gitignore").read_text(encoding="utf-8")
+            self.assertIn("node_modules/", gi)
+            self.assertIn("backup/", gi)
+            self.assertIn(".agents/ck/last_alert.log", gi)
+
+            rc_second = install.install_from_zip_bytes(sample_zip, project, force=False, skip_verify=True)
+            self.assertEqual(rc_second, 1)
+
+            rc_force = install.install_from_zip_bytes(sample_zip, project, force=True, skip_verify=True)
+            self.assertEqual(rc_force, 0)
+
+            self.assertTrue(install.adjust_hooks_python(project, force_python3=True))
+            self.assertIn("python3 scripts/workflow_hooks.py", (project / ".agents" / "hooks.json").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()

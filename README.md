@@ -44,28 +44,35 @@ Even if you are **not a programmer**, you can drop these files into any project 
 
 *(Note: Clicking a workflow command like `/handoff` or `/vibe` runs it immediately. Built-in Antigravity commands like `/compact` or `/plan` must be typed directly into the chat box followed by pressing `Enter`.)*
 
-### 3-Minute Quick Start
+### 1-Minute Auto-Install (No Technical Background Needed!)
 
-> **Important Tip:** Antigravity reads `AGENTS.md` from your project's top folder. Copy the **contents** of this repository directly into your own project's main folder (avoid placing it inside another folder that already has an `AGENTS.md`).
+> **Easiest Way:** Open **your own project folder** in **Antigravity**, copy the message below, and paste it into the Antigravity chat box — Antigravity will automatically download and install the workflow directly into your project folder (without touching your existing `README.md`, `LICENSE`, or `.git`), update `.gitignore`, run the health check, and guide you step-by-step:
 
-1. **Download or clone this kit** and copy `AGENTS.md`, `.agents/`, `artifacts/`, and `MANUAL_EN.md` / `MANUAL_TH.md` into your project's main folder:
-   ```bash
-   git clone https://github.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm.git
-   ```
-2. **Choose your chat language (First-Time Setup):** Open your project in Antigravity and click your language in the welcome menu — or set it with one command:
-   ```bash
-   python .agents/scripts/workflow_ops.py set-language --lang "English"   # or "Thai", "Japanese", etc.
-   ```
-3. **Fill in your project details (`30` guided blanks):** Run the command below to see every `{{PLACEHOLDER}}` blank and where it lives, then fill in your project name, folders, and commands:
-   ```bash
-   python .agents/scripts/workflow_ops.py check-placeholders
-   ```
-   *(On Mac/Linux where `python` is called `python3`, change `python` to `python3` inside [.agents/hooks.json](./.agents/hooks.json) while keeping `scripts/workflow_hooks.py` as-is.)*
-4. **Run the unified health check (verifies workflow rules + self-tests with `0` errors):**
-   ```bash
-   python .agents/scripts/workflow_ops.py inspect --mode quick
-   ```
-5. **Start chatting in Antigravity:** Open your project and type `/vibe <what you want to build>`. Step-by-step beginner explanations are in [MANUAL_EN.md](./MANUAL_EN.md) and [MANUAL_TH.md](./MANUAL_TH.md).
+```text
+Install Antigravity Agent Workflow into this project folder using the official installer at https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py (do not overwrite my existing README.md, LICENSE, or .git). After installation finishes, run the health check and guide me step-by-step to choose my language and fill in my project details.
+```
+
+<details>
+<summary>Alternative: 1-Line Terminal Auto-Install (Windows / macOS / Linux — No Git Required)</summary>
+
+Open a terminal inside **your project's main folder** and run one line:
+
+- **Windows (PowerShell):**
+  ```powershell
+  irm https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python
+  ```
+- **macOS / Linux:**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python3
+  ```
+- **Next steps after terminal install:**
+  1. Choose your language: `python .agents/scripts/workflow_ops.py set-language --lang "English"` *(or click the welcome menu in Antigravity)*
+  2. View your `30` guided blanks: `python .agents/scripts/workflow_ops.py check-placeholders`
+  3. Verify health (`0` errors): `python .agents/scripts/workflow_ops.py inspect --mode quick`
+
+</details>
+
+> **Start chatting in Antigravity:** Once installed, just type `/vibe <what you want to build>`. Step-by-step beginner explanations are in [MANUAL_EN.md](./MANUAL_EN.md) and [MANUAL_TH.md](./MANUAL_TH.md).
 
 ### Documentation Hub
 
@@ -85,6 +92,7 @@ Antigravity-Agent-Workflow-with-Auto-Swarm/
 ├── MANUAL_EN.md                           # Complete beginner-friendly manual (English)
 ├── MANUAL_TH.md                           # Complete beginner-friendly manual (Thai)
 ├── AGENTS.md                              # Master rulebook loaded automatically (<= 24 KB)
+├── install.py                             # Zero-dependency auto-installer into any project folder (no Git needed)
 ├── CONTRIBUTING.md                        # Contribution guidelines (English & Thai)
 ├── LICENSE                                # GNU General Public License v3.0 (GPL-3.0)
 ├── .gitignore                             # Keeps local backups, scratch files & secrets out of Git
@@ -185,28 +193,35 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 
 *(หมายเหตุ: คำสั่งของเวิร์กโฟลว์ เช่น `/handoff` หรือ `/vibe` คลิกจากเมนูแล้ว AI รันต่อให้ทันที ส่วนคำสั่งหลักของแอป Antigravity เช่น `/compact` หรือ `/plan` ผู้ใช้พิมพ์ลงในช่องแชตแล้วกดปุ่ม `Enter` ด้วยตนเองครับ)*
 
-### เริ่มต้นใช้งานใน 3 นาที (Quick Start)
+### ติดตั้งอัตโนมัติใน 1 นาที (ไม่ต้องมีพื้นฐานเทคนิค!)
 
-> **ข้อควรจำ:** แอป Antigravity จะอ่านไฟล์ `AGENTS.md` จากโฟลเดอร์บนสุดของโปรเจกต์ ให้คัดลอก **ไฟล์ข้างใน** ชุดนี้ไปวางที่ **โฟลเดอร์หลักของโปรเจกต์คุณโดยตรง** (อย่าวางซ้อนใต้โปรเจกต์อื่นที่มี `AGENTS.md` อยู่แล้ว)
+> **วิธีที่ง่ายที่สุด:** เปิด **โฟลเดอร์โปรเจกต์ของคุณ** ในแอป **Antigravity** แล้วคัดลอกข้อความด้านล่างไปวางในช่องแชต — Antigravity จะดาวน์โหลดและติดตั้งไฟล์เวิร์กโฟลว์ลงโฟลเดอร์โปรเจกต์ให้โดยอัตโนมัติ (ไม่เขียนทับ `README.md`, `LICENSE` หรือ `.git` เดิมของคุณ), อัปเดต `.gitignore`, ตรวจสุขภาพระบบ, และพาคุณเลือกภาษากับกรอกข้อมูลโปรเจกต์ทีละขั้น:
 
-1. **ดาวน์โหลดหรือโคลนชุดนี้** แล้วคัดลอก `AGENTS.md`, `.agents/`, `artifacts/`, และ `MANUAL_TH.md` / `MANUAL_EN.md` ไปวางในโฟลเดอร์หลักของโปรเจกต์คุณ:
-   ```bash
-   git clone https://github.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm.git
-   ```
-2. **เลือกภาษาสำหรับใช้งานครั้งแรก:** เปิดโปรเจกต์ใน Antigravity แล้วคลิกเลือกภาษาจากเมนูต้อนรับที่เด้งขึ้นมาอัตโนมัติ — หรือสั่งตั้งค่าทันทีผ่านคำสั่งเดียว:
-   ```bash
-   python .agents/scripts/workflow_ops.py set-language --lang "Thai"   # หรือ "English", "Japanese" ฯลฯ
-   ```
-3. **เติมข้อมูลโปรเจกต์ของคุณ (`30` ช่องที่มีคำแนะนำชัดเจน):** รันคำสั่งนี้เพื่อดูรายชื่อช่องว่าง `{{PLACEHOLDER}}` ที่ต้องเติม เช่น ชื่อโปรเจกต์ โฟลเดอร์งาน และคำสั่งรัน/เทสต์:
-   ```bash
-   python .agents/scripts/workflow_ops.py check-placeholders
-   ```
-   *(บน Mac/Linux ที่ต้องใช้คำสั่ง `python3` ให้แก้ `python` เป็น `python3` ใน [.agents/hooks.json](./.agents/hooks.json) โดยคง `scripts/workflow_hooks.py` ไว้เหมือนเดิม)*
-4. **รันตัวตรวจสุขภาพรวม (ตรวจไฟล์เวิร์กโฟลว์และชุดทดสอบทั้งหมดในคำสั่งเดียว ควรผ่าน `0` ข้อผิดพลาด):**
-   ```bash
-   python .agents/scripts/workflow_ops.py inspect --mode quick
-   ```
-5. **เริ่มใช้งานใน Antigravity ได้เลย:** เปิดโปรเจกต์แล้วพิมพ์ `/vibe <สิ่งที่อยากสร้าง>` — อ่านคู่มือแบบจับมือทำทุกขั้นตอนพร้อมคำศัพท์พื้นฐานได้ที่ [MANUAL_TH.md](./MANUAL_TH.md)
+```text
+ช่วยติดตั้ง Antigravity Agent Workflow ลงในโฟลเดอร์โปรเจกต์นี้โดยรันตัวติดตั้งจาก https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py (ห้ามเขียนทับ README.md, LICENSE หรือ .git เดิมของฉัน) เมื่อติดตั้งเสร็จแล้วให้รันตรวจสุขภาพระบบ และช่วยพาฉันเลือกภาษาและกรอกข้อมูลโปรเจกต์ทีละขั้น
+```
+
+<details>
+<summary>ทางเลือกเสริม: คำสั่ง Terminal บรรทัดเดียว (Windows / macOS / Linux — ไม่ต้องติดตั้ง Git)</summary>
+
+เปิด Terminal ภายใน **โฟลเดอร์หลักของโปรเจกต์คุณ** แล้ววางคำสั่งเดียว:
+
+- **Windows (PowerShell):**
+  ```powershell
+  irm https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python
+  ```
+- **macOS / Linux:**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python3
+  ```
+- **ขั้นตอนถัดไปหลังติดตั้งผ่าน Terminal:**
+  1. เลือกภาษา: `python .agents/scripts/workflow_ops.py set-language --lang "Thai"` *(หรือคลิกเมนูต้อนรับใน Antigravity)*
+  2. ดูช่องว่าง `30` ช่องที่ต้องเติม: `python .agents/scripts/workflow_ops.py check-placeholders`
+  3. ตรวจสุขภาพรวม (`0` ข้อผิดพลาด): `python .agents/scripts/workflow_ops.py inspect --mode quick`
+
+</details>
+
+> **เริ่มใช้งานใน Antigravity ได้เลย:** เมื่อติดตั้งเสร็จเพียงพิมพ์ `/vibe <สิ่งที่อยากสร้าง>` — อ่านคู่มือแบบจับมือทำทุกขั้นตอนพร้อมคำศัพท์พื้นฐานได้ที่ [MANUAL_TH.md](./MANUAL_TH.md)
 
 ### สนับสนุนโปรเจกต์ (Sponsor)
 

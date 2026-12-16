@@ -253,8 +253,13 @@ Gather the details below before filling in the blanks. Each item matches one of 
 
 ### 5.3 What a New Project NEEDS TO DO (Step-by-Step)
 
-1. **Copy the Workflow Into Your Project's Top Folder:** Copy `AGENTS.md`, `MANUAL_EN.md` (and/or `MANUAL_TH.md`), `.agents/`, and `artifacts/` directly into your project's root folder (not inside another folder that already has `AGENTS.md`). Add `backup/`, `.agents/ck/last_alert.log`, and `.env` to `.gitignore` (store one-off scripts in Antigravity's built-in session `scratch/` folder, not workspace `artifacts/scratch/`).
-2. **Check Python:** Run `python --version` (`3.10+`). On Mac/Linux where only `python3` exists, change `python` to `python3` in [.agents/hooks.json](./.agents/hooks.json), keeping `scripts/workflow_hooks.py` relative to `.agents/`.
+1. **Auto-Install Directly Into Your Project Folder (No Git or Manual Copying Needed):**
+   Open **your project's top folder** in **Antigravity**, copy this prompt, and paste it into the chat box:
+   ```text
+   Install Antigravity Agent Workflow into this project folder using the official installer at https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py (do not overwrite my existing README.md, LICENSE, or .git). After installation finishes, run the health check and guide me step-by-step to choose my language and fill in my project details.
+   ```
+   *(Prefer Terminal? Run `irm https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python` on Windows PowerShell, or `curl -fsSL https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python3` on macOS/Linux. The installer automatically copies `AGENTS.md`, `.agents/`, `artifacts/`, and `MANUAL_*.md`, appends `backup/`, `.agents/ck/last_alert.log`, and `.env` to `.gitignore`, adjusts `python3` in `.agents/hooks.json` on macOS/Linux when needed, and runs `verify_workflow.py`.)*
+2. **Check Python (Only if Running Manually):** Run `python --version` (`3.10+`). If you copied files manually on Mac/Linux where only `python3` exists, change `python` to `python3` in [.agents/hooks.json](./.agents/hooks.json), keeping `scripts/workflow_hooks.py` relative to `.agents/`.
 3. **Pick Your Language & Fill the Blanks:**
    ```bash
    python .agents/scripts/workflow_ops.py set-language --lang "English"   # or click from the first-run chat menu

@@ -253,8 +253,13 @@
 
 ### 5.3 สิ่งที่โปรเจกต์ใหม่ "ต้องทำ" ทีละขั้น
 
-1. **คัดลอกไฟล์ไปวางที่โฟลเดอร์หลักของโปรเจกต์:** คัดลอก `AGENTS.md`, `MANUAL_TH.md` (และ/หรือ `MANUAL_EN.md`), `.agents/`, และ `artifacts/` ไปวางที่โฟลเดอร์บนสุดของโปรเจกต์ *(หลีกเลี่ยงการวางซ้อนใต้โฟลเดอร์อื่นที่มี `AGENTS.md` อยู่แล้ว)* พร้อมเพิ่ม `backup/`, `.agents/ck/last_alert.log`, และ `.env` ลง `.gitignore` *(ไฟล์ชั่วคราวใช้โฟลเดอร์ `scratch/` ประจำแชตของ Antigravity แทน `artifacts/scratch/`)*
-2. **ตรวจ Python บนเครื่อง:** รัน `python --version` (`3.10+`) บน Mac/Linux ที่มีเฉพาะ `python3` ให้แก้ `python` ใน [.agents/hooks.json](./.agents/hooks.json) เป็น `python3` โดยคง `scripts/workflow_hooks.py` ไว้เหมือนเดิม
+1. **ติดตั้งอัตโนมัติลงโฟลเดอร์โปรเจกต์ของคุณ (ไม่ต้องติดตั้ง Git หรือก๊อปปี้ไฟล์เอง):**
+   เปิด **โฟลเดอร์หลักของโปรเจกต์คุณ** ในแอป **Antigravity** แล้วคัดลอกข้อความด้านล่างไปวางในช่องแชต:
+   ```text
+   ช่วยติดตั้ง Antigravity Agent Workflow ลงในโฟลเดอร์โปรเจกต์นี้โดยรันตัวติดตั้งจาก https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py (ห้ามเขียนทับ README.md, LICENSE หรือ .git เดิมของฉัน) เมื่อติดตั้งเสร็จแล้วให้รันตรวจสุขภาพระบบ และช่วยพาฉันเลือกภาษาและกรอกข้อมูลโปรเจกต์ทีละขั้น
+   ```
+   *(สะดวกใช้ Terminal? รัน `irm https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python` บน Windows PowerShell หรือ `curl -fsSL https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python3` บน macOS/Linux ตัวติดตั้งจะคัดลอก `AGENTS.md`, `.agents/`, `artifacts/`, และ `MANUAL_*.md` โดยไม่ทับ `README.md`/`.git` ของคุณ, เติม `backup/`, `.agents/ck/last_alert.log`, `.env` ลง `.gitignore`, ปรับ `python3` ใน `.agents/hooks.json` บน Mac/Linux ให้อัตโนมัติ, และรัน `verify_workflow.py` ให้ทันที)*
+2. **ตรวจ Python บนเครื่อง (เฉพาะกรณีติดตั้งเองแบบ Manual):** รัน `python --version` (`3.10+`) บน Mac/Linux ที่มีเฉพาะ `python3` ให้แก้ `python` ใน [.agents/hooks.json](./.agents/hooks.json) เป็น `python3` โดยคง `scripts/workflow_hooks.py` ไว้เหมือนเดิม
 3. **เลือกภาษาและเติมช่องว่างที่เหลือ:**
    ```bash
    python .agents/scripts/workflow_ops.py set-language --lang "Thai"   # หรือคลิกเลือกจากเมนูตอนเปิดแชตครั้งแรก
