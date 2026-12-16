@@ -39,7 +39,7 @@ You do **not** need a programming background to use this workflow. It turns your
 | **3. AI Team (`4` Roles)** | `.agents/agents/*.md` | Clean role boundaries (`@lead`, `@builder`, `@verifier`, `@researcher`) separating planning, editing, read-only testing, and low-cost research. |
 | **4. On-Demand Playbooks (`4` Skills)** | `.agents/skills/*/SKILL.md` | Short step-by-step guides ($\le 300$ lines each) loaded **only** when triggered. |
 | **5. Automatic Guards & Helper CLI** | [.agents/hooks.json](./.agents/hooks.json), `.agents/scripts/*.py` | Zero-install Python `3.10+` scripts that prompt first-time language choice, block edits without a backup, check workflow health, generate diffs, and self-test. |
-| **6. Memory, Vault & Optional Add-Ons** | `.agents/ck/`, `artifacts/`, `backup/`, `.agents/workflows/`, `.agents/templates/` | Rolling `15` checkpoints, organized project archive, backups, plus optional multi-file scripts, MCP servers, and scheduled background tasks. |
+| **6. Memory, Vault & Optional Add-Ons** | `.agents/ck/`, `artifacts/`, `backup/`, `.agents/workflows/`, `.agents/templates/` | Rolling `15` checkpoints, organized project archive, backups, plus optional multi-file scripts and MCP server example *(use native `/schedule` or `/automation` for scheduled tasks)*. |
 
 ### What Is Enforced Automatically vs. Guided by Rules (100% Honest Disclosure)
 
@@ -51,7 +51,7 @@ You do **not** need a programming background to use this workflow. It turns your
 | `PostToolUse` workflow health check (`last_alert.log`) | **Hook Script (Automatic)** | Runs `verify_workflow.audit_workspace()` after editing workflow files; writes or clears `.agents/ck/last_alert.log`. |
 | `Stop` alert gate (`alert-stop-gate`, opt-in) | **Hook Script (Automatic when enabled)** | Off by default (`"enabled": false`); safely stops after one retry check (`continuationActive`) to prevent loops. |
 | `verify_workflow.py` & `test_workflow_ops_and_hooks.py` | **CLI Tool (Automatic)** | Returns exact `Exit 0` (pass) or `Exit 1` (fail) for schemas, links, file encoding, syntax, and hook behavior. |
-| `/approve` menus, plain-language default, Circuit Breaker ($N \ge 3$), `Post-Approval Auto-Fix` | **AI Rule Policy** | Followed by the AI via `AGENTS.md` and role prompts, reinforced by your approval clicks. |
+| Command intake review & efficiency alerts, `/approve` menus, Reuse-First & redundant code alerts, Anti-Reward Hacking, Circuit Breaker ($N \ge 3$ user collaboration), `Post-Approval Auto-Fix` | **AI Rule Policy** | Followed by the AI via `AGENTS.md` and role prompts, reinforced by your approval clicks. |
 | Main chat model selector, thinking/effort level, opening a new chat window & typing native slash commands (`/compact`, `/plan`, etc.) | **App UI Only** | The AI cannot click app buttons, change main-chat effort (recommended UI default: **`High`**; switch to **`Extra High`** temporarily for heavy analysis), or run Antigravity's native slash commands — it gives clickable menus to confirm your choice, runs workflow triggers immediately, and tells you when to type a native slash command (e.g., `/compact` + `Enter`) or click `New Conversation`. |
 
 ---
@@ -70,8 +70,8 @@ You do **not** need a programming background to use this workflow. It turns your
    - **Tier 0 In-line:** Tiny 1–2 line fixes or quick questions (`<= 3` reads) finish right in chat (main chat UI Effort: `High` default; `Extra High` temporarily for heavy analysis).
    - **Tier 1 `invoke_subagent`:** Focused tasks (`@researcher`, `@builder`, `@verifier`) or **`1–10` edited files**.
    - **Tier 2 `swarm` / `run_workflow`:** **`>= 11` edited files** (excluding `artifacts/`/`.agents/ck/`) or **`>= 2` clearly disjoint workstreams** explicitly invoke `swarm` per `plan-and-build/SKILL.md` across **2 Pools** (exhaust **`Claude and GPT Models`** to `0%` first → fall back to **`Gemini Models`** preferring `gemini-pro-orchestrator-neon` and `gemini-4-neon-*`, halting Auto-Swarm below `20%` fallback quota; **Argon pool retired**). On dirty Git working trees (unsaved local changes), workers strictly use `workspace:"inherit"` with non-overlapping files so uncommitted work is never lost, and never edit code before `/approve`.
-6. **Clean Code Hygiene, Safe Retention & Permanent Learning:** Pre-Action Backup (auto-pruned after `30` days) + `SHA-256` verified `rollback` + `-U1` Diff (works even without Git) + unified `inspect` gates; `artifacts/` are user-managed reference materials (**never auto-deleted**, protected by `PreToolUse` hook — if an artifact conflicts with current rules, the assistant alerts you with options); temporary one-off scripts live in Antigravity's built-in session `scratch/` folder (not workspace `artifacts/scratch/`) while reusable scripts live in `artifacts/tools/`; Read-Only `@verifier`, Self-Mistake Governance, Zero In-Code Comments (`artifacts/comments/`), `3–7` day unresolved bug reminders, 3-part Evidence-Based Objection, Attack the Premise ($N=2$), Circuit Breaker ($N \ge 3$), and Compound Learning (`/compound`).
-7. **Optional Power Add-Ons:** Ready-to-adapt parallel Python workflow ([project_fanout.py](./.agents/workflows/project_fanout.py) + [workflow.json](./.agents/workflows/workflow.json)), MCP server example ([mcp_config.example.json](./.agents/templates/mcp_config.example.json)), and scheduled background cron example ([sidecar.schedule.example.json](./.agents/templates/sidecar.schedule.example.json)).
+6. **Clean Code Hygiene, Anti-Reward Hacking, Safe Retention & Permanent Learning:** Pre-Action Backup (auto-pruned after `30` days) + `SHA-256` verified `rollback` + `-U1` Diff (works even without Git) + unified `inspect` gates; `artifacts/` are user-managed reference materials (**never auto-deleted**, protected by `PreToolUse` hook — if an artifact conflicts with current rules, the assistant alerts you with options); temporary one-off scripts live in Antigravity's built-in session `scratch/` folder (not workspace `artifacts/scratch/`) while reusable scripts live in `artifacts/tools/`; **Command Intake Review** (proactively suggests better approaches & alerts on redundancy, conflicts, or reduced operational efficiency), **Strict Reuse-First / Consolidate-Before-Create** (never adds new code/functions unless strictly necessary, and notifies you to recommend removing any redundant/unnecessary code detected), **Anti-Reward Hacking** (never bypasses issues or removes failing conditions/tests to force completion), Read-Only `@verifier`, Self-Mistake Governance, Zero In-Code Comments (`artifacts/comments/`), `3–7` day unresolved bug reminders, 3-part Evidence-Based Objection, Attack the Premise ($N=2$), Circuit Breaker ($N \ge 3$ — halts and notifies you to collaborate on a solution), and Compound Learning (`/compound` or native `/learn`).
+7. **Optional Power Add-Ons:** Ready-to-adapt parallel Python workflow ([project_fanout.py](./.agents/workflows/project_fanout.py) + [workflow.json](./.agents/workflows/workflow.json)) and MCP server example ([mcp_config.example.json](./.agents/templates/mcp_config.example.json)) *(use Antigravity's native `/schedule` or `/automation` for scheduled jobs)*.
 
 ---
 
@@ -201,9 +201,9 @@ You do **not** need a programming background to use this workflow. It turns your
 | **4. Test / Lint Command** | **Recommended** | At least one real test or check command (`{{TEST_COMMAND}}` / `{{LINT_COMMAND}}`) so `@verifier` can prove changes work. |
 | **5. Git + `.gitignore`** | **Optional** | Helpful for history, though backups and `.diff` work without Git. Add `backup/`, `.agents/ck/last_alert.log`, and `.env` to `.gitignore` (temporary scripts go in Antigravity's built-in session `scratch/`, never workspace `artifacts/scratch/`). |
 
-### 5.2 What a New Project NEEDS TO PREPARE (Complete `33`-Placeholder Checklist)
+### 5.2 What a New Project NEEDS TO PREPARE (Complete `30`-Placeholder Checklist)
 
-Gather the details below before filling in the blanks. Each item matches one of the **`33` `{{PLACEHOLDERS}}`** scanned by `python .agents/scripts/workflow_ops.py check-placeholders`.
+Gather the details below before filling in the blanks. Each item matches one of the **`30` `{{PLACEHOLDERS}}`** scanned by `python .agents/scripts/workflow_ops.py check-placeholders`.
 
 #### Group 1 — Identity & Language (`3` placeholders)
 | Placeholder | What to Prepare | Example | Primary Files |
@@ -245,12 +245,11 @@ Gather the details below before filling in the blanks. Each item matches one of 
 | `{{NEVER_CUT_LIST}}` | Safeguards the AI must never remove or weaken | `Input validation, Auth checks, DB transaction guards, Existing tests` | `AGENTS.md`, `coding-and-safety.md`, `verifier.md`, `project-tasks`, `verify-and-debug` |
 | `{{FORBIDDEN_COMMAND_REGEX}}` | Optional pattern of dangerous terminal commands to block (leave blank `""` if unused) | `\brm\s+-rf\s+/` | `.agents/scripts/workflow_hooks.py` |
 
-#### Group 6 — Optional Add-On Templates (`7` placeholders)
+#### Group 6 — Optional Add-On Templates (`4` placeholders)
 | Placeholder | What to Prepare | Example | Primary Files |
 |---|---|---|---|
 | `{{WORKFLOW_TARGET_GLOB}}` | Default file pattern for parallel `run_workflow` reviews | `src/**/*.py` | `.agents/workflows/project_fanout.py` |
 | `{{MCP_SERVER_NAME}}`, `{{MCP_STDIO_COMMAND}}`, `{{MCP_HTTP_URL}}` | MCP tool name and local command or `/mcp` URL (only if using MCP) | `db-tools`, `sqlite-mcp-server`, `https://mcp.example.com/mcp` | `.agents/templates/mcp_config.example.json` |
-| `{{IANA_TIMEZONE}}`, `{{SCHEDULE_CRON}}`, `{{SCHEDULE_TASK_PROMPT}}` | Timezone name (like `Asia/Bangkok`), schedule, and task prompt (only if scheduling jobs) | `Asia/Bangkok`, `0 9 * * 1-5`, `Run test suite and summarize failures` | `.agents/templates/sidecar.schedule.example.json` |
 
 ### 5.3 What a New Project NEEDS TO DO (Step-by-Step)
 
@@ -261,7 +260,7 @@ Gather the details below before filling in the blanks. Each item matches one of 
    python .agents/scripts/workflow_ops.py set-language --lang "English"   # or click from the first-run chat menu
    python .agents/scripts/workflow_ops.py check-placeholders
    ```
-   Fill in [AGENTS.md](./AGENTS.md), `.agents/rules/*.md`, [.agents/skills/project-tasks/SKILL.md](./.agents/skills/project-tasks/SKILL.md), the agent/skill command references, [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py), [.agents/ck/context.json](./.agents/ck/context.json), and [artifacts/README.md](./artifacts/README.md). Delete `.agents/templates/*` if you do not need MCP or scheduled sidecars yet so `--fail-on-found` passes cleanly.
+   Fill in [AGENTS.md](./AGENTS.md), `.agents/rules/*.md`, [.agents/skills/project-tasks/SKILL.md](./.agents/skills/project-tasks/SKILL.md), the agent/skill command references, [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py), [.agents/ck/context.json](./.agents/ck/context.json), and [artifacts/README.md](./artifacts/README.md). Delete `.agents/templates/*` if you do not need MCP yet so `--fail-on-found` passes cleanly.
 4. **Run the Unified Health Check & Self-Tests (All Should Pass With `Exit 0`):**
    ```bash
    python .agents/scripts/workflow_ops.py check-placeholders --fail-on-found

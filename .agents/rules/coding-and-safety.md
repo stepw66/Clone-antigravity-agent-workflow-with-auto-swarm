@@ -10,7 +10,8 @@
 
 ## 2. Extended Guardrails & Code Hygiene
 - **Project-Specific Domain Rules:** `{{DOMAIN_CONSTRAINTS}}`
-- **Never Cut List:** `{{NEVER_CUT_LIST}}`
+- **Never Cut List & Anti-Reward Hacking:** `{{NEVER_CUT_LIST}}` — **reward hacking is strictly prohibited**: never bypass issues, weaken validations/guards, or remove failing conditions/tests just to force a "completion".
+- **Reuse-First, Consolidate-Before-Create & Redundant Code Alert:** Do not add new code or functions unless strictly necessary. When a task involves functionality that already exists, adapt the existing code for reuse or consolidate it into a shared, reusable function (updating 100% of callers). Whenever redundant or unnecessary code is detected, notify the user and recommend its removal.
 - **Zero In-Code Comments (`artifacts/comments/`):** Do not write explanatory notes or comments inside source code; record necessary notes in `artifacts/comments/YYYY-MM-DD/YYYYMMDD_comment_<topic>.md` (in `{{CHAT_AND_ARTIFACTS_LANGUAGE}}`, indexed in `artifacts/comments/README.md`). Inline comments are allowed only when strictly necessary and high-importance (`CRITICAL:`, `IMPORTANT:`, `SAFETY:`, `INVARIANT:`, or mandatory interpreter/linter/type-checker directives such as `# -*- coding: utf-8 -*-`, `# type: ignore`, `eslint-disable`).
 - **Shared Contract Rule:** Before renaming or changing any shared function, API schema, CLI flag, skill, or agent name, grep 100% of references across source, tests, configs, `AGENTS.md`, `.agents/`, and `hooks.json`.
 - **Environment & VCS Hygiene:** Never commit `node_modules/`, `dist/`, `build/`, `__pycache__/`, `.pytest_cache/`, `.venv/`, secrets (`.env`), or `.log` files. `file:///` links are permitted only in IDE chat responses, never in committed files. On Windows terminals handling UTF-8 / non-ASCII logs, set `PYTHONIOENCODING=utf-8` (or `chcp 65001`).

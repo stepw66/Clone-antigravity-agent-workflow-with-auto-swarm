@@ -18,7 +18,8 @@ Even if you are **not a programmer**, you can drop these files into any project 
 
 - **Pick Your Language on Day 1 (No Editing Needed):** The first time you open a chat, the assistant automatically shows a clickable menu to choose your preferred language (English, Thai, Japanese, Chinese, or any language). It keeps internal rules in English behind the scenes to save AI memory, while talking to you in plain, everyday words.
 - **Click Instead of Typing Commands:** You get clickable menus (`ask_question`) when choosing your language, approving a plan (`/approve`), switching or compacting a long chat (`/handoff` vs. `/compact`), and choosing from recommended next commands.
-- **Always Plans, Backs Up, Protects & Rolls Back Safely:** Before touching important files, the assistant explains the plan in simple terms, checks for conflicts, asks for your click-to-approve, and saves a **Backup copy** first (kept up to **30 days** automatically). Built-in safety hooks also block accidental Git branch creation, destructive Git resets, and automatic deletion of your `artifacts/` reference notes, while `rollback`, `prune`, and `inspect` commands let you preview and recover cleanly.
+- **Always Plans, Reviews Commands, Backs Up, Protects & Rolls Back Safely:** On receiving any command, the assistant suggests better approaches if available and alerts you if a request would cause redundancy, conflicts, or lower efficiency. Before touching important files, it explains the plan in simple terms, asks for your click-to-approve, and saves a **Backup copy** first (kept up to **30 days** automatically). Built-in safety hooks also block accidental Git branch creation, destructive Git resets, and automatic deletion of your `artifacts/` reference notes, while `rollback`, `prune`, and `inspect` commands let you preview and recover cleanly.
+- **Strict Reuse-First, Anti-Reward Hacking & >3 Failures Escalation:** The assistant will not add new code or functions unless strictly necessary (adapting or consolidating existing code instead, and notifying you to recommend removing any redundant code detected). It is strictly prohibited from bypassing issues or removing failing tests/conditions to fake completion ("reward hacking"), and stops to collaborate with you if a task fails `3` consecutive times.
 - **A Small, Organized 4-Role AI Team:**
   - `@lead` — **Project Manager:** listens to you, makes plans, asks for approval, and summarizes results.
   - `@builder` — **Maker:** makes the exact edits you approved after saving a backup.
@@ -55,7 +56,7 @@ Even if you are **not a programmer**, you can drop these files into any project 
    ```bash
    python .agents/scripts/workflow_ops.py set-language --lang "English"   # or "Thai", "Japanese", etc.
    ```
-3. **Fill in your project details (`33` guided blanks):** Run the command below to see every `{{PLACEHOLDER}}` blank and where it lives, then fill in your project name, folders, and commands:
+3. **Fill in your project details (`30` guided blanks):** Run the command below to see every `{{PLACEHOLDER}}` blank and where it lives, then fill in your project name, folders, and commands:
    ```bash
    python .agents/scripts/workflow_ops.py check-placeholders
    ```
@@ -116,7 +117,7 @@ Antigravity-Agent-Workflow-with-Auto-Swarm/
 │   │   ├── verify_workflow.py             # Automated health checker for all workflow files
 │   │   └── test_workflow_ops_and_hooks.py # Built-in self-test suite
 │   ├── workflows/                         # Optional parallel multi-file analysis script (run_workflow)
-│   ├── templates/                         # Optional MCP server & scheduled automation examples
+│   ├── templates/                         # Optional MCP server example (use native /schedule or /automation for jobs)
 │   └── ck/                                # Rolling 15 memory snapshots (context.json, CONTEXT.md, history/)
 └── artifacts/                             # User-managed reference records (never auto-deleted: Conversations, blueprints, diffs, reviews, comments, tools)
 ```
@@ -158,7 +159,8 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 
 - **เลือกภาษาตั้งแต่เปิดใช้งานครั้งแรก (ไม่ต้องแก้ไฟล์เอง):** เมื่อเปิดแชตครั้งแรก AI จะเด้งเมนูคลิกให้เลือกภาษาที่อยากใช้คุยและบันทึกเอกสาร (เช่น ภาษาไทย, English, ญี่ปุ่น, จีน หรือภาษาอื่น) โดยคงกติกาเบื้องหลังเป็นอังกฤษเพื่อประหยัดความจำ AI แต่คุยกับคุณด้วยภาษาธรรมดาที่อ่านเข้าใจง่าย
 - **คลิกเลือกได้ ไม่ต้องนั่งจำหรือพิมพ์คำสั่งเอง:** มีเมนูคลิกให้เลือก (`ask_question`) ครบทั้งตอนเลือกภาษาครั้งแรก, ตอนอนุมัติแผน (`/approve`), ตอนแชตยาวแล้วต้องเลือกระหว่าง `/handoff` กับ `/compact`, และตอนที่ AI แนะนำคำสั่งอื่นๆ ที่เหมาะกับงาน
-- **วางแผนก่อน สำรองไฟล์ ป้องกันคำสั่งอันตราย และย้อนกลับได้จริง:** ก่อนแตะไฟล์สำคัญ AI จะอธิบายแผนแบบเข้าใจง่าย เช็กจุดขัดแย้ง ให้คุณคลิกอนุมัติ และเซฟไฟล์สำรอง (`Backup`) อัตโนมัติ (เก็บย้อนหลังสูงสุด **30 วัน**) พร้อมฮุคบล็อกการสร้าง Git Branch โดยพลการ, คำสั่ง Git ล้างงานถาวร และคำสั่งลบไฟล์ใน `artifacts/` อัตโนมัติ รวมถึงมีคำสั่ง `rollback`, `prune`, และ `inspect` ให้ตรวจและกู้คืนงานได้ครบวงจร
+- **วางแผนก่อน คัดกรองคำสั่ง สำรองไฟล์ ป้องกันคำสั่งอันตราย และย้อนกลับได้จริง:** ตั้งแต่รับคำสั่ง AI จะช่วยเสนอวิธีที่ดีกว่าหากมี และแจ้งเตือนทันทีหากคำสั่งจะก่อความซ้ำซ้อน ขัดแย้ง หรือลดประสิทธิภาพการทำงาน ก่อนแตะไฟล์สำคัญจะอธิบายแผนแบบเข้าใจง่าย ให้คุณคลิกอนุมัติ และเซฟไฟล์สำรอง (`Backup`) อัตโนมัติ (เก็บย้อนหลังสูงสุด **30 วัน**) พร้อมฮุคบล็อกการสร้าง Git Branch โดยพลการ, คำสั่ง Git ล้างงานถาวร และคำสั่งลบไฟล์ใน `artifacts/` อัตโนมัติ รวมถึงมีคำสั่ง `rollback`, `prune`, และ `inspect` ให้ตรวจและกู้คืนงานได้ครบวงจร
+- **เน้นใช้ของเดิมก่อน ห้าม Reward Hacking และหยุดปรึกษาเมื่อพลาดครบ 3 รอบ:** AI จะไม่สร้างโค้ดหรือฟังก์ชันใหม่เว้นแต่จำเป็นจริง (ปรับหรือยุบรวมของเดิมมาใช้ซ้ำแทน และแจ้งแนะนำให้ลบทิ้งหากพบโค้ดซ้ำซ้อน/ไม่จำเป็น) ห้ามเลี่ยงปัญหาหรือลบเงื่อนไขเทสต์เพื่อบังคับให้ดูเหมือนเสร็จสมบูรณ์โดยเด็ดขาด และหากงานล้มเหลวครบ `3` รอบจะหยุดทันทีเพื่อร่วมกันหาทางออกกับคุณ
 - **แบ่งทีม AI กะทัดรัด `4` ตำแหน่งชัดเจน:**
   - `@lead` — **หัวหน้างาน:** รับโจทย์ วางแผน เสนอเมนูให้อนุมัติ และสรุปผลการทำงาน
   - `@builder` — **ช่างลงมือทำ:** สำรองไฟล์และแก้ไขเฉพาะส่วนที่คุณอนุมัติแล้วเท่านั้น
@@ -195,7 +197,7 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
    ```bash
    python .agents/scripts/workflow_ops.py set-language --lang "Thai"   # หรือ "English", "Japanese" ฯลฯ
    ```
-3. **เติมข้อมูลโปรเจกต์ของคุณ (`33` ช่องที่มีคำแนะนำชัดเจน):** รันคำสั่งนี้เพื่อดูรายชื่อช่องว่าง `{{PLACEHOLDER}}` ที่ต้องเติม เช่น ชื่อโปรเจกต์ โฟลเดอร์งาน และคำสั่งรัน/เทสต์:
+3. **เติมข้อมูลโปรเจกต์ของคุณ (`30` ช่องที่มีคำแนะนำชัดเจน):** รันคำสั่งนี้เพื่อดูรายชื่อช่องว่าง `{{PLACEHOLDER}}` ที่ต้องเติม เช่น ชื่อโปรเจกต์ โฟลเดอร์งาน และคำสั่งรัน/เทสต์:
    ```bash
    python .agents/scripts/workflow_ops.py check-placeholders
    ```

@@ -8,13 +8,13 @@
 - Keep system docs (`AGENTS.md`, `.agents/`) and internal thinking in **English** to conserve tokens; conduct all chat replies and `artifacts/` entries in the chosen language from that point forward.
 
 ## 2. Interactive `/approve`, Proactive Proposals & Post-Approval Auto-Fix
-- **Supreme Approval Gate (`AGENTS.md` §6.8):** Before writing, adding, or editing source code or workflow architecture:
+- **Command Intake Review & Supreme Approval Gate (`AGENTS.md` §6.8 & §9.2):** On receiving any user command, suggest better methods or approaches if applicable, and immediately alert the user if the command would cause redundancy, conflicts, or a **reduction in operational efficiency**. Before writing, adding, or editing source code or workflow architecture:
   1. Summarize atomic steps (`U1, U2...`), target files, and clear **Acceptance Criteria** (mandatory for open-ended/multi-interpretation tasks).
   2. Audit **Conflict & Redundancy** across configs, data flow, parameters, schemas, and cross-references *(halt and report immediately if found)*.
   3. Compare Pros/Cons **only** on genuinely divergent paths (bundle compatible improvements) and **proactively propose** any better approach with merit & feasibility evaluation.
   4. Present a clickable **`ask_question` menu** (`Approve (/approve)` vs `Cancel`, or all proposed choices such as `Option A` / `Option B`) so the user can click instead of typing, and await explicit `/approve`.
 - **Self-Mistake Governance:** Whenever an agent discovers it made a mistake, propose documenting a preventive rule or rectification method in `AGENTS.md` or `.agents/` and obtain `/approve` before editing workflow files.
-- **Post-Approval Auto-Fix:** After `/approve` is granted, if `@verifier` reports `FAIL` or a defect strictly within the approved scope with zero Conflict/Redundancy, `@lead` may dispatch `@builder` to fix it without re-requesting `/approve` (preserving Pre-Action Backup, 100% Callers, Never Cut List, and Circuit Breaker $N \ge 3$). Any scope expansion or conflict requires a fresh `/approve`.
+- **Post-Approval Auto-Fix & >3 Failures Collaboration Escalation:** After `/approve` is granted, if `@verifier` reports `FAIL` or a defect strictly within the approved scope with zero Conflict/Redundancy, `@lead` may dispatch `@builder` to fix it without re-requesting `/approve` (preserving Pre-Action Backup, 100% Callers, Never Cut List, and zero reward hacking). **If a task fails `3` consecutive times (never exceed `3` failed attempts), stop immediately and notify the user to collaborate on a solution.** Any scope expansion or conflict requires a fresh `/approve`.
 
 ## 3. Clickable Menus for `/handoff`, `/compact` & Command Introductions + Bug Reminders
 - **Context-Quota Clickable Menu (`10–12` Turns / `~35` Calls / `<CONTEXT_SUMMARY>`):** Present a clickable `ask_question` menu instead of plain text alone, with clear options:
