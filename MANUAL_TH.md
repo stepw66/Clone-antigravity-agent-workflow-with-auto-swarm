@@ -9,6 +9,7 @@
 3. [คู่มือคำสั่ง: ตารางลัดตามเป้าหมาย และรายการคำสั่งทั้งหมด](#3-คู่มือคำสั่ง-ตารางลัดตามเป้าหมาย-และรายการคำสั่งทั้งหมด)
 4. [ตัวอย่างการใช้งานจริงตั้งแต่เปิดแชตจนจบงาน](#4-ตัวอย่างการใช้งานจริงตั้งแต่เปิดแชตจนจบงาน)
 5. [คู่มือเริ่มต้นสำหรับโปรเจกต์ใหม่: ต้องมีอะไร • ต้องเตรียมอะไร • ต้องทำอะไร](#5-คู่มือเริ่มต้นสำหรับโปรเจกต์ใหม่-ต้องมีอะไร--ต้องเตรียมอะไร--ต้องทำอะไร)
+6. [วิธีปรับแต่งเวิร์กโฟลว์: เพิ่ม Agent, กฎ, ข้อห้าม และ Skill (+ แนะนำเปิด Turbo Mode)](#6-วิธีปรับแต่งเวิร์กโฟลว์-เพิ่ม-agent-กฎ-ข้อห้าม-และ-skill--แนะนำเปิด-turbo-mode)
 
 ---
 
@@ -282,3 +283,59 @@
    - แยก **`@verifier`** เป็น **`@tester`** (`flash` / `gpt-oss-120b-medium` → `gemini-4-neon-low`) และ **`@reviewer`** (`flash` / `claude-sonnet-5-5-medium` ขยายเป็น `claude-opus-5-5-high` ในงานระบบหลัก โดยรวมทั้งการตรวจ Diff และหลักฐานเชิงประจักษ์ไว้ที่ `@reviewer` โดยไม่ต้องแยกบทบาทซ้ำซ้อน)
    - เพิ่ม **`@risk-guardian`** (`pro`, อ่านอย่างเดียว + สิทธิ์ยับยั้ง / `claude-opus-5-5-high` → `gemini-4-neon-xhigh`) สำหรับงานการเงิน ความปลอดภัย หรือความปลอดภัยชีวิต และเพิ่ม **`@frontend-specialist`** / **`@docs-specialist`** เฉพาะเมื่อมีงาน UI หรือเอกสารมาก
    - หลังเพิ่มไฟล์ `.agents/agents/<name>.md` ให้อัปเดตตาราง 2 พูลและจำนวนเอเจนต์ใน `AGENTS.md` แล้วรัน `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`)
+
+---
+
+## 6. วิธีปรับแต่งเวิร์กโฟลว์: เพิ่ม Agent, กฎ, ข้อห้าม และ Skill (+ แนะนำเปิด Turbo Mode)
+
+### 6.1 การตั้งค่าที่แนะนำ: เปิด "Turbo Mode" (ลดป๊อปอัปขออนุมัติซ้ำซ้อน)
+
+- **ทำไมควรเปิด Turbo Mode:** เวิร์กโฟลว์นี้มีเมนูคลิก **`/approve`** (`ask_question`) คุมการอนุมัติระดับแผนก่อนแก้ไฟล์ และมีฮุค **`PreToolUse`** คอยบล็อกคำสั่งอันตราย (ไม่มี Backup, สร้าง Git Branch โดยพลการ, คำสั่ง Git ล้างงาน, ลบ `artifacts/`) อยู่แล้ว หากไม่ได้เปิด **Turbo Mode** แอป Antigravity จะเด้งถามขออนุมัติซ้ำทุกครั้งที่ AI รันคำสั่งสำรองไฟล์, รันเทสต์, หรือรันตรวจสุขภาพ
+- **ผลลัพธ์เมื่อเปิด Turbo Mode:** คุณตรวจและคลิกอนุมัติแผนเพียง **ครั้งเดียว** ผ่านเมนู `/approve` จากนั้น AI จะรันคำสั่ง Backup, ทดสอบ, และตรวจสอบต่อเนื่องได้ลื่นไหลโดยไม่เด้งถามซ้ำซ้อน
+- **ข้อควรระวังด้านความปลอดภัย:** คงการทำงานของ `.agents/hooks.json` (`PreToolUse`) ไว้เสมอ เพื่อให้ด่านบล็อกคำสั่งอันตรายยังทำงานอัตโนมัติแม้เปิด Turbo Mode และอ่านแผนในเมนู `/approve` ให้ครบก่อนคลิกอนุมัติทุกครั้ง
+
+### 6.2 วิธีเพิ่ม Agent ใหม่ (`.agents/agents/<name>.md`)
+
+- **วิธีที่ง่ายที่สุด (สั่งผ่านแชต):** พิมพ์บอก Antigravity ได้เลยว่า *"ช่วยเพิ่ม Agent ใหม่ชื่อ `@<name>` สำหรับงาน `<หน้าที่>` ให้ครบสคีมา 10 องค์ประกอบ อัปเดต `AGENTS.md` และรัน `inspect --mode quick`"*
+- **เช็กลิสต์เมื่อสร้างเอง (ต้องผ่าน `verify_workflow.py`):**
+  1. สร้างไฟล์ `.agents/agents/<name>.md` (`UTF-8` ปลอด BOM, ใช้ Relative Path เท่านั้น) ให้ครบ **`10` องค์ประกอบ**:
+     - ส่วนหัว YAML: `name`, `description`, `tools` *(ห้ามว่าง เฉพาะเครื่องมือที่มีจริง และ **ห้าม** ใส่ `swarm` ใน `tools:`)*, `subagent: true`, `mainAgent: true`, `model` *(ใช้ได้เฉพาะ `inherit`, `flash_lite`, `flash`, หรือ `pro`)*, `commandExecutionPolicy` *(`auto`, `sandbox`, หรือ `off`)*, และ `skills` *(ระบุเฉพาะชื่อโฟลเดอร์สกิลที่มีอยู่จริง)*
+     - ส่วนเนื้อหา Markdown: `# System Prompt` และ `# Review Guidelines`
+  2. เพิ่มบทบาทใหม่ลงในตารางทีม 2 พูลใน [AGENTS.md](./AGENTS.md) §7 และอัปเดตตัวเลขจำนวนเอเจนต์ (เช่น `4` → `5` Agents)
+  3. รัน `python .agents/scripts/workflow_ops.py inspect --mode quick` ยืนยัน `Exit 0`
+
+### 6.3 วิธีเพิ่มกฎใหม่ (Rules)
+
+ยึดหลัก **Progressive Disclosure** (เขียนกฎครั้งเดียวให้ถูกที่ ห้ามก๊อปปี้ข้อความซ้ำหลายไฟล์):
+- **กฎสากลที่ต้องใช้ทุกเทิร์น:** เพิ่ม `1` ข้อย่อยสั้นๆ ใน [AGENTS.md](./AGENTS.md) (§3, §6, หรือ §9) โดยคุมขนาด `AGENTS.md` ให้ `<= 24,000` bytes
+- **กฎรายละเอียดเฉพาะงาน:** เพิ่มในไฟล์ที่ตรงหมวดใต้ `.agents/rules/`:
+  - [coding-and-safety.md](./.agents/rules/coding-and-safety.md) — สุขอนามัยโค้ด, ขอบเขตความเสียหาย, Backup/Rollback
+  - [commands-and-tools.md](./.agents/rules/commands-and-tools.md) — คำสั่ง CLI, ฮุค, การดูแล `artifacts/` และ `backup/`
+  - [agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) — การอนุมัติ, เมนูคลิก, `/handoff`, สคีมาเอเจนต์
+- **สร้างหมวดกฎใหม่:** สร้างไฟล์ `.agents/rules/<topic>.md` แล้วเพิ่มแถวลิงก์ใน [.agents/rules/rules.md](./.agents/rules/rules.md)
+- รัน `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`) เพื่อตรวจ `BOM=False` และลิงก์ไม่เสีย
+
+### 6.4 วิธีเพิ่มข้อห้ามและเกราะป้องกัน (Restrictions — ระดับ Prompt vs ระดับฮุคอัตโนมัติ)
+
+เลือกระดับการบังคับใช้ตามความเสี่ยง:
+1. **ข้อห้ามระดับ Prompt (กติกาพฤติกรรม):**
+   - เพิ่มข้อห้ามเฉพาะโดเมนหรือรายการห้ามตัดทอนลงใน [AGENTS.md](./AGENTS.md) §6 (`Hard Constraints`), [.agents/rules/coding-and-safety.md](./.agents/rules/coding-and-safety.md), และ [.agents/skills/project-tasks/SKILL.md](./.agents/skills/project-tasks/SKILL.md) §3 (`Domain Constraints` / `Never Cut List`)
+2. **ข้อห้ามระดับฮุคอัตโนมัติ (`PreToolUse` — บังคับได้จริงแม้เปิด Turbo Mode):**
+   - **บล็อกคำสั่งเทอร์มินัลอันตรายอัตโนมัติ:** เพิ่มรูปแบบ Regex ลงใน `FORBIDDEN_COMMAND_REGEX` (หรือรายการบล็อก) ใน [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py)
+   - **บังคับ Pre-Action Backup เพิ่มเติมกับไฟล์/โฟลเดอร์สำคัญ:** เพิ่มพาธสัมพัทธ์ลงใน `PROTECTED_PATHS` ใน [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py)
+   - **เขียน Unit Test ยืนยัน:** เพิ่มเคสทดสอบใน [.agents/scripts/test_workflow_ops_and_hooks.py](./.agents/scripts/test_workflow_ops_and_hooks.py) ยืนยันว่าคำสั่งต้องห้ามคืนค่า `decision == "deny"` แล้วรัน `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`)
+
+### 6.5 วิธีเพิ่ม Skill ใหม่ (`.agents/skills/<skill-name>/SKILL.md`)
+
+1. **ตรวจไม่ให้ซ้ำกับคำสั่งระบบของ Harness ก่อน:** **ห้าม** สร้างสกิลที่ทำหน้าที่ซ้ำกับคำสั่งในตัวของ Antigravity (`/plan`, `/grill-me`, `/compact`, `/learn`, `/boost`, `/teamwork`, `/schedule`, `/automation`)
+2. **สร้างไฟล์สกิล:** สร้าง `.agents/skills/<skill-name>/SKILL.md` (`<= 300` บรรทัด, `BOM=False`, ใช้ Relative Path เท่านั้น) พร้อมส่วนหัว YAML:
+   ```yaml
+   ---
+   name: <skill-name>
+   description: "คำอธิบายสั้น 1 บรรทัดว่าควรโหลดสกิลนี้เมื่อใด"
+   ---
+   ```
+3. **เชื่อมตัวอ้างอิงให้ครบ 100% (`verify_workflow.py` บังคับตรวจ):**
+   - เพิ่ม `<skill-name>` ลงใน `skills:` ของไฟล์ `.agents/agents/*.md` อย่างน้อย 1 ไฟล์ (เพื่อไม่ให้เกิดข้อผิดพลาด Orphan Skill)
+   - เพิ่มลิงก์ไปยัง `.agents/skills/<skill-name>/SKILL.md` ใน [AGENTS.md](./AGENTS.md) §8 และอัปเดตตัวเลขจำนวนสกิล (เช่น `4` → `5` Skills)
+4. **ตรวจความสมบูรณ์:** รัน `python .agents/scripts/workflow_ops.py inspect --mode quick` ยืนยัน `Exit 0`

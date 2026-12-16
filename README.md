@@ -72,7 +72,8 @@ Open a terminal inside **your project's main folder** and run one line:
 
 </details>
 
-> **Start chatting in Antigravity:** Once installed, just type `/vibe <what you want to build>`. Step-by-step beginner explanations are in [MANUAL_EN.md](./MANUAL_EN.md) and [MANUAL_TH.md](./MANUAL_TH.md).
+> **Recommended Tip — Enable "Turbo Mode":** Because this workflow already guards edits with a clickable `/approve` plan menu and `PreToolUse` safety hooks, turning on **Turbo Mode** in Antigravity reduces repetitive command-approval popups while keeping your safety guardrails active.  
+> **Start chatting in Antigravity:** Once installed, just type `/vibe <what you want to build>`. Step-by-step beginner explanations — including how to add custom Agents, Rules, Restrictions, and Skills — are in [MANUAL_EN.md](./MANUAL_EN.md) and [MANUAL_TH.md](./MANUAL_TH.md).
 
 ### Documentation Hub
 
@@ -221,7 +222,8 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 
 </details>
 
-> **เริ่มใช้งานใน Antigravity ได้เลย:** เมื่อติดตั้งเสร็จเพียงพิมพ์ `/vibe <สิ่งที่อยากสร้าง>` — อ่านคู่มือแบบจับมือทำทุกขั้นตอนพร้อมคำศัพท์พื้นฐานได้ที่ [MANUAL_TH.md](./MANUAL_TH.md)
+> **คำแนะนำ — เปิด "Turbo Mode":** เนื่องจากเวิร์กโฟลว์นี้มีเมนูคลิก `/approve` คุมแผนก่อนแก้และฮุค `PreToolUse` กันคำสั่งอันตรายอยู่แล้ว การเปิด **Turbo Mode** ใน Antigravity จะช่วยลดป๊อปอัปขออนุมัติคำสั่งซ้ำซ้อนโดยยังคงเกราะป้องกันเดิมไว้ครบ  
+> **เริ่มใช้งานใน Antigravity ได้เลย:** เมื่อติดตั้งเสร็จเพียงพิมพ์ `/vibe <สิ่งที่อยากสร้าง>` — อ่านคู่มือแบบจับมือทำทุกขั้นตอน รวมถึงวิธีเพิ่ม Agent, กฎ, ข้อห้าม และ Skill ได้ที่ [MANUAL_TH.md](./MANUAL_TH.md)
 
 ### สนับสนุนโปรเจกต์ (Sponsor)
 

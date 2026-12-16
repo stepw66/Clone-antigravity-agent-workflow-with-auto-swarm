@@ -9,6 +9,7 @@
 3. [Commands Guide: Goal-to-Command Cheat Sheet & Full Reference](#3-commands-guide-goal-to-command-cheat-sheet--full-reference)
 4. [What a Real Session Looks Like (Step-by-Step)](#4-what-a-real-session-looks-like-step-by-step)
 5. [New Project Setup Guide: Needs to Have • Needs to Prepare • Needs to Do](#5-new-project-setup-guide-needs-to-have--needs-to-prepare--needs-to-do)
+6. [Customizing Your Workflow: Adding Agents, Rules, Restrictions & Skills (+ Turbo Mode Tip)](#6-customizing-your-workflow-adding-agents-rules-restrictions--skills--turbo-mode-tip)
 
 ---
 
@@ -282,3 +283,59 @@ Gather the details below before filling in the blanks. Each item matches one of 
    - Split **`@verifier`** into **`@tester`** (`flash` / `gpt-oss-120b-medium` → `gemini-4-neon-low`) and **`@reviewer`** (`flash` / `claude-sonnet-5-5-medium`, escalating to `claude-opus-5-5-high` on critical/core diffs, owning both static diff and empirical proof checks without duplicating a separate skeptic role).
    - Add **`@risk-guardian`** (`pro`, Read-Only Veto / `claude-opus-5-5-high` → `gemini-4-neon-xhigh`) for finance, security, or life-safety apps, and optionally **`@frontend-specialist`** or **`@docs-specialist`** for UI/documentation-heavy repositories.
    - After adding any `.agents/agents/<name>.md`, update the 2-Pool team table and count in `AGENTS.md` and run `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`).
+
+---
+
+## 6. Customizing Your Workflow: Adding Agents, Rules, Restrictions & Skills (+ Turbo Mode Tip)
+
+### 6.1 Recommended Setting: Enable "Turbo Mode" (Reduce Redundant Approvals)
+
+- **Why Enable Turbo Mode:** This workflow already protects you with a clickable plan-level **`/approve`** menu (`ask_question`) before editing files, plus automatic **`PreToolUse`** hooks that block missing backups, unauthorized Git branches, destructive Git commands, and deleting `artifacts/`. Without **Turbo Mode**, Antigravity will also ask you to click approve on every routine backup, test, and inspection command — creating redundant approval popups.
+- **What Changes With Turbo Mode On:** You review and approve the full plan **once** in the clickable `/approve` menu, and then the AI executes routine backup, test, and verification commands smoothly without interrupting you on every single step.
+- **Safety Reminder:** Keep `.agents/hooks.json` (`PreToolUse`) enabled so deterministic safety blocks stay active even in Turbo Mode, and always review the `/approve` plan before clicking Approve.
+
+### 6.2 How to Add a New Agent (`.agents/agents/<name>.md`)
+
+- **Easiest Way (Chat):** Simply tell Antigravity: *"Add a new `@<name>` agent for `<purpose>` following our 10-element schema, update `AGENTS.md`, and run `inspect --mode quick`."*
+- **Manual Checklist (Must Pass `verify_workflow.py`):**
+  1. Create `.agents/agents/<name>.md` (`UTF-8` without BOM, relative paths only) with all **`10` required elements**:
+     - YAML frontmatter: `name`, `description`, `tools` *(non-empty list of valid registry tools; **never** put `swarm` in `tools:`)*, `subagent: true`, `mainAgent: true`, `model` *(only `inherit`, `flash_lite`, `flash`, or `pro`)*, `commandExecutionPolicy` *(`auto`, `sandbox`, or `off`)*, and `skills` *(non-empty list of existing skill folder names)*.
+     - Markdown sections: `# System Prompt` and `# Review Guidelines`.
+  2. Add the new role to the 2-Pool team table in [AGENTS.md](./AGENTS.md) §7 and update the declared agent count (e.g., `4` → `5` Agents).
+  3. Run `python .agents/scripts/workflow_ops.py inspect --mode quick` and confirm `Exit 0`.
+
+### 6.3 How to Add a New Rule
+
+Follow **Progressive Disclosure** (write each rule once in the right place — never duplicate paragraphs across files):
+- **Universal rule needed on every turn:** Add `1` concise bullet to [AGENTS.md](./AGENTS.md) (§3, §6, or §9) while keeping `AGENTS.md` `<= 24,000` bytes.
+- **Task-specific detailed rule:** Add it to the matching file under `.agents/rules/`:
+  - [coding-and-safety.md](./.agents/rules/coding-and-safety.md) — code hygiene, blast radius, backup/rollback.
+  - [commands-and-tools.md](./.agents/rules/commands-and-tools.md) — CLI tools, hooks, `artifacts/` & `backup/` hygiene.
+  - [agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) — approvals, clickable menus, `/handoff`, agent authoring.
+- **Brand-new rule category:** Create `.agents/rules/<topic>.md` and add a row linking to it in [.agents/rules/rules.md](./.agents/rules/rules.md).
+- Run `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`) to confirm `BOM=False` and zero broken links.
+
+### 6.4 How to Add New Restrictions (Soft Rules vs. Hard Hook Blocks)
+
+Choose the enforcement level that matches the risk:
+1. **Prompt-Level Restrictions (Behavioral Rules):**
+   - Add domain rules or protected invariants to [AGENTS.md](./AGENTS.md) §6 (`Hard Constraints`), [.agents/rules/coding-and-safety.md](./.agents/rules/coding-and-safety.md), and [.agents/skills/project-tasks/SKILL.md](./.agents/skills/project-tasks/SKILL.md) §3 (`Domain Constraints` / `Never Cut List`).
+2. **Hard Automatic Restrictions (`PreToolUse` Hook — Enforced Even in Turbo Mode):**
+   - **Block dangerous terminal commands automatically:** Add a regex pattern to `FORBIDDEN_COMMAND_REGEX` (or the deny patterns list) inside [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py).
+   - **Require Pre-Action Backup on extra critical files/folders:** Add their relative paths to `PROTECTED_PATHS` in [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py).
+   - **Verify with a Unit Test:** Add a test case in [.agents/scripts/test_workflow_ops_and_hooks.py](./.agents/scripts/test_workflow_ops_and_hooks.py) confirming the blocked command returns `decision == "deny"`, then run `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`).
+
+### 6.5 How to Add a New Skill (`.agents/skills/<skill-name>/SKILL.md`)
+
+1. **Check Against Built-In Harness Commands First:** Do **not** create a skill that duplicates built-in Antigravity commands (`/plan`, `/grill-me`, `/compact`, `/learn`, `/boost`, `/teamwork`, `/schedule`, `/automation`).
+2. **Create the Skill File:** Add `.agents/skills/<skill-name>/SKILL.md` (`<= 300` lines, `BOM=False`, relative paths only) with YAML frontmatter:
+   ```yaml
+   ---
+   name: <skill-name>
+   description: "Concise one-line trigger description of when to load this skill."
+   ---
+   ```
+3. **Wire Cross-References (100% Required by `verify_workflow.py`):**
+   - Add `<skill-name>` under `skills:` in at least one `.agents/agents/*.md` file (prevents orphan-skill errors).
+   - Add a link to `.agents/skills/<skill-name>/SKILL.md` in [AGENTS.md](./AGENTS.md) §8 and update the declared skill count (e.g., `4` → `5` Skills).
+4. **Verify:** Run `python .agents/scripts/workflow_ops.py inspect --mode quick` and confirm `Exit 0`.
