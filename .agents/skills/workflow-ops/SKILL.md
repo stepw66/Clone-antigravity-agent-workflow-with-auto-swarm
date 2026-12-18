@@ -10,14 +10,14 @@ description: "O(1) session rehydration, Rolling 15 Checkpoints (/ck), new-window
 ## 1. Tri-Tier Context Quota & New-Window Handoff (`/handoff`, `/ck`)
 *(Note: `/compact` is a native Antigravity UI slash command — NOT a skill prompt trigger. Always instruct users to type `/compact` in chat and press `Enter`, then run $O(1)$ rehydration afterward.)*
 1. **Tier 1 — Output Pruning:** Strip noisy raw logs and boilerplate; report unified diffs (`-U1`) and exact pass/fail summaries.
-2. **Tier 2 — Proactive `/handoff` vs. Native `/compact` Clickable Menu (`ask_question`):** When `<CONTEXT_SUMMARY>` appears or a conversation reaches `10–12` turns (`~35` tool calls), confirm checkpoint $t_0$ is saved and present a clickable `ask_question` menu offering:
-   - **`/handoff` (Recommended)** — run `workflow_ops.py handoff` immediately on click to move cleanly to a **brand-new chat window** with zero stale context,
+2. **Tier 2 — Proactive `/handoff` (`> 450K`) vs. Native `/compact` Clickable Menu (`ask_question`):** When **Context Memory exceeds `450K`** (observed in Antigravity's UI or estimated alongside `<CONTEXT_SUMMARY>` and `10–12` turns / `~35` tool calls), confirm checkpoint $t_0$ is saved and present a clickable `ask_question` menu offering:
+   - **`/handoff` (Recommended)** — run `workflow_ops.py handoff --objective "..." --conversation-id "<conversation-id>"` immediately on click to move cleanly to a **brand-new chat window** with zero stale context and a direct `source_conversation_id` reference,
    - **Native `/compact`** — stay in the **same chat window** with compacted history (tell the user plainly to type `/compact` in the chat input and press the `Enter` key, as native UI slash commands cannot be executed programmatically), OR
    - **Continue as-is** for now.
    *(Similarly, whenever proactively introducing other relevant workflow or native slash commands, offer clickable `ask_question` choices with plain-language explanations.)*
 3. **Tier 3 — New-Window `/handoff` & $O(1)$ Rehydration:**
-   - Opening a new window is a UI action (`New Conversation`), while `/handoff` automates everything else: run `python .agents/scripts/workflow_ops.py handoff --objective "..." [--completed ...] [--settled ...] [--next ...] [--blockers ...] [--touched ...]`.
-   - `workflow_ops.py handoff` writes `.agents/ck/HANDOFF.md` + a dated archive under `artifacts/handoffs/YYYY-MM-DD/YYYYMMDDTHHMMSSffffffZ_handoff.md` (auto-indexed in `artifacts/handoffs/README.md`), sets `status: "HANDOFF_READY"` + `active_handoff` in `.agents/ck/context.json`, and prints a **Ready-to-Paste New-Window Starter Prompt**.
+   - Opening a new window is a UI action (`New Conversation`), while `/handoff` automates everything else: run `python .agents/scripts/workflow_ops.py handoff --objective "..." --conversation-id "<conversation-id>" [--completed ...] [--settled ...] [--next ...] [--blockers ...] [--touched ...]`.
+   - `workflow_ops.py handoff` writes `.agents/ck/HANDOFF.md` + a dated archive under `artifacts/handoffs/YYYY-MM-DD/YYYYMMDDTHHMMSSffffffZ_handoff.md` (auto-indexed in `artifacts/handoffs/README.md`) including the `source_conversation_id` (`conversation://<id>` + transcript pointer so the next agent looks up only that source chat without sifting through unrelated conversations), sets `status: "HANDOFF_READY"`, `active_handoff`, and `source_conversation_id` in `.agents/ck/context.json`, and prints a **Ready-to-Paste New-Window Starter Prompt**.
    - When the user opens a fresh chat window, `.agents/hooks.json` `SessionStart` automatically detects `HANDOFF_READY` and surfaces `.agents/ck/HANDOFF.md` in its injected $O(1)$ rehydration pointer. The next normal `workflow_ops.py log-turn` clears `active_handoff` automatically so stale handoffs never linger.
    - On any fresh session or after `/compact`, read `.agents/ck/HANDOFF.md` (if active), the top `3` lines of `artifacts/Conversations/README.md`, and `.agents/ck/context.json` ($t_0$).
 
@@ -63,8 +63,8 @@ python .agents/scripts/workflow_ops.py prune --keep-days 30 [--apply]
 # Run unified workflow health gates (+ optional reusable --tool scripts)
 python .agents/scripts/workflow_ops.py inspect --mode quick
 
-# Generate a new-window handoff packet (.agents/ck/HANDOFF.md + artifacts/handoffs/)
-python .agents/scripts/workflow_ops.py handoff --objective "<next objective>" --next "<step 1>"
+# Generate a new-window handoff packet (.agents/ck/HANDOFF.md + artifacts/handoffs/) with source conversation ID
+python .agents/scripts/workflow_ops.py handoff --objective "<next objective>" --conversation-id "<id>" --next "<step 1>"
 
 # Audit AGENTS.md, 4 Agents, 4 Skills, hooks.json, scripts, workflows & artifacts
 python .agents/scripts/verify_workflow.py

@@ -234,6 +234,7 @@ def save_checkpoint(
     key_decisions: Optional[List[str]] = None,
     pending_next_steps: Optional[List[str]] = None,
     active_handoff: Optional[str] = None,
+    source_conversation_id: Optional[str] = None,
     repo_root: Optional[Path] = None,
 ) -> Path:
     """Saves a checkpoint snapshot using RFC 3339 UTC microsecond precision and Rolling 15 FIFO."""
@@ -258,6 +259,8 @@ def save_checkpoint(
     }
     if active_handoff:
         payload["active_handoff"] = active_handoff
+    if source_conversation_id:
+        payload["source_conversation_id"] = source_conversation_id.strip()
 
     # Monotonic ISO 8601 UTC microsecond + 4-digit sequence prevents collisions and FIFO self-deletion.
     prefix = f"context_{stamp}_"
@@ -320,6 +323,7 @@ def run_log_turn(
     next_steps: Optional[List[str]] = None,
     test_status: Optional[str] = None,
     role: str = "[👑 @lead]",
+    conversation_id: Optional[str] = None,
     repo_root: Optional[Path] = None,
 ) -> Dict[str, str]:
     """Appends a turn record, updates Conversations/README.md, and saves a checkpoint."""
@@ -374,6 +378,7 @@ def run_log_turn(
         touched_files=touched_list,
         key_decisions=decisions_list,
         pending_next_steps=next_list,
+        source_conversation_id=conversation_id,
         repo_root=root,
     )
     print(
@@ -395,6 +400,7 @@ def run_handoff(
     next_steps: Optional[List[str]] = None,
     blockers: Optional[List[str]] = None,
     touched: Optional[List[str]] = None,
+    conversation_id: Optional[str] = None,
     repo_root: Optional[Path] = None,
 ) -> Dict[str, str]:
     """Generates a new-window handoff packet (.agents/ck/HANDOFF.md + artifacts/handoffs/) and marks HANDOFF_READY."""
@@ -418,6 +424,7 @@ def run_handoff(
     blockers_list = blockers or []
     touched_list = touched or []
 
+    conv_id = (conversation_id or "").strip()
     lines: List[str] = [
         "# Session Handoff Packet",
         "",
@@ -425,8 +432,15 @@ def run_handoff(
         f"- **Project:** `{root.name}`",
         f"- **Active Objective:** {objective}",
         "- **Status:** `HANDOFF_READY` *(verify disk state before editing; handoff never equals `/approve`)*",
-        "",
     ]
+    if conv_id:
+        lines.extend(
+            [
+                f"- **Source Conversation ID:** `{conv_id}` ([Open source conversation](conversation://{conv_id}))",
+                f"- **Source Transcript Path:** `<appDataDir>/brain/{conv_id}/.system_generated/logs/transcript.jsonl` *(read only this transcript when deeper prior context is needed — no need to search unrelated chats)*",
+            ]
+        )
+    lines.append("")
     if summary:
         lines.extend(["## Context Summary", summary, ""])
     lines.append("## Completed & Verified")
@@ -439,14 +453,21 @@ def run_handoff(
     lines.extend([f"- {item}" for item in next_list])
     lines.extend(["", "## Open Risks, Blockers & Untested Scope"])
     lines.extend([f"- {item}" for item in blockers_list] or ["- None recorded"])
+    starter_lines = [
+        "Resume from handoff: read `.agents/ck/HANDOFF.md`, `.agents/ck/context.json`, and the top 3 lines of `artifacts/Conversations/README.md`.",
+        f"Active objective: {objective}",
+    ]
+    if conv_id:
+        starter_lines.append(
+            f"Source Conversation ID: `{conv_id}` — inspect only this conversation's transcript if deeper context is needed."
+        )
+    starter_lines.append("Verify current files on disk before proposing edits (handoff status is not /approve).")
     lines.extend(
         [
             "",
             "## Ready-to-Paste New-Window Starter Prompt",
             "```text",
-            f"Resume from handoff: read `.agents/ck/HANDOFF.md`, `.agents/ck/context.json`, and the top 3 lines of `artifacts/Conversations/README.md`.",
-            f"Active objective: {objective}",
-            "Verify current files on disk before proposing edits (handoff status is not /approve).",
+            *starter_lines,
             "```",
             "",
         ]
@@ -477,6 +498,7 @@ def run_handoff(
         key_decisions=settled_list,
         pending_next_steps=next_list,
         active_handoff=".agents/ck/HANDOFF.md",
+        source_conversation_id=conv_id or None,
         repo_root=root,
     )
     rel_handoff = handoff_file.relative_to(root).as_posix()
@@ -1008,6 +1030,7 @@ def build_parser() -> argparse.ArgumentParser:
     lg.add_argument("--next", nargs="*", default=None, dest="next_steps", help="Pending next steps")
     lg.add_argument("--test-status", default=None, help="Test status summary")
     lg.add_argument("--role", default="[👑 @lead]", help="Active role tag")
+    lg.add_argument("--conversation-id", default=None, help="Source Antigravity conversation ID")
     lg.add_argument("--repo-root", default=None, help="Override repository root")
 
     sl = subparsers.add_parser("set-language", help="Configure chat/artifacts language for first-time setup")
@@ -1027,6 +1050,7 @@ def build_parser() -> argparse.ArgumentParser:
     ho.add_argument("--next", nargs="*", default=None, dest="next_steps", help="Pending next steps")
     ho.add_argument("--blockers", nargs="*", default=None, help="Open risks, blockers, or untested scope")
     ho.add_argument("--touched", nargs="*", default=None, help="Key touched relative file paths")
+    ho.add_argument("--conversation-id", default=None, help="Source Antigravity conversation ID for targeted context lookup")
     ho.add_argument("--repo-root", default=None, help="Override repository root")
     return parser
 
@@ -1076,6 +1100,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             next_steps=args.next_steps,
             test_status=args.test_status,
             role=args.role,
+            conversation_id=args.conversation_id,
             repo_root=root,
         )
         return 0
@@ -1093,6 +1118,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             next_steps=args.next_steps,
             blockers=args.blockers,
             touched=args.touched,
+            conversation_id=args.conversation_id,
             repo_root=root,
         )
         return 0

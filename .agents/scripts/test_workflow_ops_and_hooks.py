@@ -119,25 +119,31 @@ class TestWorkflowOps(unittest.TestCase):
                 next_steps=["Build webhook worker"],
                 blockers=["Need staging secret"],
                 touched=["src/api.py"],
+                conversation_id="aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
                 repo_root=root,
             )
             handoff_path = Path(res["handoff_file"])
             active_path = Path(res["active_handoff"])
             self.assertTrue(handoff_path.is_file())
             self.assertTrue(active_path.is_file())
-            self.assertIn("Ready-to-Paste New-Window Starter Prompt", active_path.read_text(encoding="utf-8"))
+            active_text = active_path.read_text(encoding="utf-8")
+            self.assertIn("Ready-to-Paste New-Window Starter Prompt", active_text)
+            self.assertIn("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", active_text)
+            self.assertIn("conversation://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", active_text)
             self.assertTrue((root / "artifacts" / "handoffs" / "README.md").is_file())
             self.assertIn("handoffs", (root / "artifacts" / "README.md").read_text(encoding="utf-8"))
 
             ck = json.loads((root / ".agents" / "ck" / "context.json").read_text(encoding="utf-8"))
             self.assertEqual(ck["status"], "HANDOFF_READY")
             self.assertEqual(ck["active_handoff"], ".agents/ck/HANDOFF.md")
+            self.assertEqual(ck["source_conversation_id"], "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
             self.assertRegex(ck["saved_at"], RFC3339_UTC_US_RE)
 
-            # New window SessionStart must surface .agents/ck/HANDOFF.md
+            # New window SessionStart must surface .agents/ck/HANDOFF.md and source conversation_id
             start_out = workflow_hooks.handle_session_start({}, repo_root=root)
             msg = start_out["injectSteps"][0]["systemMessage"]["systemMessage"]
             self.assertIn(".agents/ck/HANDOFF.md", msg)
+            self.assertIn("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", msg)
 
             # Next completed turn automatically deactivates stale handoff pointer
             workflow_ops.run_log_turn(title="Resumed work", summary="Built webhook worker", repo_root=root)

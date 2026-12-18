@@ -311,10 +311,12 @@ def handle_session_start(
         status = str(ck.get("status") or "UNKNOWN").strip()
         saved_at = str(ck.get("saved_at") or "").strip()
         active_handoff = str(ck.get("active_handoff") or "").strip()
+        source_conv_id = str(ck.get("source_conversation_id") or "").strip()
         handoff_note = ""
         if status == "HANDOFF_READY" and active_handoff and (root / active_handoff).is_file():
+            conv_ref = f" (source conversation_id=`{source_conv_id}`)" if source_conv_id else ""
             handoff_note = (
-                f" Active handoff packet waiting at `{active_handoff}` — "
+                f" Active handoff packet waiting at `{active_handoff}`{conv_ref} — "
                 "read it first to resume in this new window."
             )
         parts.append(
