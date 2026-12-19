@@ -3,13 +3,14 @@
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/F6V72AZBUH)
 
 > **Language / เลือกภาษา:** [English](#english) | [ภาษาไทย](#ภาษาไทย) | [Changelog / ประวัติการเปลี่ยนแปลง](./CHANGELOG.md) | [Sponsor / สนับสนุนโปรเจกต์](#support-this-project)  
-> **Complete Manuals / คู่มือฉบับสมบูรณ์:** [MANUAL_EN.md](./MANUAL_EN.md) (English) | [MANUAL_TH.md](./MANUAL_TH.md) (ภาษาไทย)
+> **Complete Manuals / คู่มือฉบับสมบูรณ์:** [MANUAL_EN.md](./MANUAL_EN.md) (English) | [MANUAL_TH.md](./MANUAL_TH.md) (ภาษาไทย)  
+> **Installation / วิธีติดตั้ง:** [1-Minute Auto-Install (English)](#1-minute-auto-install-no-technical-background-needed) | [ติดตั้งอัตโนมัติใน 1 นาที (ภาษาไทย)](#ติดตั้งอัตโนมัติใน-1-นาที-ไม่ต้องมีพื้นฐานเทคนิค)
 
 ---
 
 ## English
 
-### What Is This? (In Plain English)
+### What Is This?
 
 Think of this kit as an **instruction manual, team structure, and safety net** for your AI assistant in **Antigravity**.  
 Even if you are **not a programmer**, you can drop these files into any project folder so your AI assistant works in an organized, safe, and easy-to-follow way instead of making sudden, risky changes.
