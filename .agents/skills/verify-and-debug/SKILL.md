@@ -10,7 +10,7 @@ description: "Dynamic test execution (/test), Causal-Chain RCA debugging (/debug
 ## 1. Dynamic Verification (`/test`)
 1. **Preflight Check:** Confirm test environment isolation (no destructive production writes, no forbidden commands).
 2. **Real Execution Only:** Run `{{TEST_COMMAND}}`, `{{LINT_COMMAND}}`, and `python .agents/scripts/verify_workflow.py` (plus `python -m unittest discover -s .agents/scripts -p "test_*.py" -v` when scripts change).
-3. **Truthful Reporting:** Output exact command, pass/fail counts, exit code, verdict (`PASS / FAIL / PARTIAL / NOT RUN`), pre-existing failures separated clearly, and explicit `Untested Scope`. Never mock owned code to force a green test.
+3. **Truthful Reporting & Fresh Re-verification:** Output exact command, pass/fail counts, exit code, verdict (`PASS / FAIL / PARTIAL / NOT RUN`), pre-existing failures separated clearly, and explicit `Untested Scope`. **Never Inherit a Pass Across Changes** — after any edit or simplification, re-run all checks in scope rather than carrying over a prior `PASS`; treat command timeouts or truncated outputs as `FAIL` (never `PARTIAL`/`SKIP`). Never mock owned code to force a green test.
 
 ## 2. Systematic Debugging & Causal-Chain RCA (`/debug`)
 When tests fail or bugs occur, do **not** guess-patch:
@@ -23,7 +23,7 @@ When tests fail or bugs occur, do **not** guess-patch:
 ## 3. Read-Only Static Diff Audit (`/audit`)
 1. Inspect `git diff -U1` (or `python .agents/scripts/workflow_ops.py diff` in non-Git repos) against approved scope.
 2. Trace `Caller -> Changed Code -> Consumer/Side Effects` to verify 100% caller/test/config updates and no unwired parameters.
-3. Check Never Cut List (`{{NEVER_CUT_LIST}}`), **Anti-Reward Hacking** (no bypassed issues or deleted/weakened failing conditions to force completion), redundant/unnecessary code (notify user and recommend removal), Zero-Mock, Zero In-Code Comments (notes in `artifacts/comments/`, allowing only high-importance exceptions/directives), crash-hiding `try-except`, `BOM=False`, no hardcoded drive letters, no truncation ellipses, and clean `.agents/ck/last_alert.log`.
+3. Check Never Cut List (`{{NEVER_CUT_LIST}}`), **Anti-Reward Hacking** (no bypassed issues or deleted/weakened failing conditions to force completion), fresh verification evidence (reported test logs/exit codes must come from a run after the latest edit — no inherited `PASS` and no timeouts counted as pass/skip), redundant/unnecessary code (notify user and recommend removal), Zero-Mock, Zero In-Code Comments (notes in `artifacts/comments/`, allowing only high-importance exceptions/directives), crash-hiding `try-except`, `BOM=False`, no hardcoded drive letters, no truncation ellipses, and clean `.agents/ck/last_alert.log`.
 4. Issue `Static Audit: PASS / FAIL / PARTIAL / NOT AUDITED` with severity-ranked findings (`Critical`, `Major`, `Minor`) back to `@lead`.
 
 ## 4. Post-Task Auto-Learn Handover (`auto-learn`)

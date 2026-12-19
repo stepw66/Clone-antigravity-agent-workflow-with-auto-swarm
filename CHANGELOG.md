@@ -10,6 +10,15 @@
 
 All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are documented in this file in reverse chronological order.
 
+### 2026-12-20 — Code Simplification & Fresh Verification Guardrails + Always-Include `ask_question` Rule
+
+#### Changed
+- **Code Simplification & Hidden-Coupling Guardrails (`plan-and-build/SKILL.md`):** Enhanced `/simplify` Quality and Verification rules to prohibit disguising logic in fake config/JSON/DSL to appear smaller, require checking hidden coupling (`import` side-effects, runtime registration, string-referenced config/data) before deleting dead code, enforce **`Behavior > Performance > Size`** priority (allow localized growth during bug fixes without dropping features, stop size-only optimization immediately once behavior checks pass), and require re-running targeted checks after any simplification.
+- **Fresh Verification & Timeout-as-Fail (`verify-and-debug/SKILL.md`):** Added **`Never Inherit a Pass Across Changes`** in `/test` (re-run all checks in scope after any edit or simplification; treat command timeouts or truncated outputs as `FAIL`, never `PARTIAL`/`SKIP`) and added fresh post-edit verification evidence checks in `/audit`.
+- **Always-Include `ask_question` Rule (`agents-and-handoff.md`, `@lead` across all `4` profiles, `MANUAL_EN.md` & `MANUAL_TH.md`):** Refined the rule phrasing from a negative prohibition to a positive always-on trigger: *"Whenever an option is suggested, an `ask_question` tool call must always be included in the same turn."*
+
+---
+
 ### 2026-12-19 — Initial Setup Wizard (4 Task Profiles + Optional `.diff`), `@planner`, `auto-boost` & `auto-learn`, `Gemini Helium` Model Matrix & Slim `AGENTS.md`
 
 #### Added
@@ -76,6 +85,15 @@ All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are docume
 ## ภาษาไทย
 
 บันทึกการเปลี่ยนแปลงสำคัญทั้งหมดของโปรเจกต์ **Antigravity Agent Workflow with Auto-Swarm** เรียงจากรุ่นล่าสุดลงไปครับ
+
+### 2026-12-20 — ยกระดับเกณฑ์ย่อโค้ดและการทดสอบรอบใหม่ + กฎแนบ `ask_question` ทุกครั้งที่เสนอทางเลือก
+
+#### ปรับปรุง (Changed)
+- **เกณฑ์ย่อโค้ดและตรวจการผูกโยงซ่อนเร้น (`plan-and-build/SKILL.md`):** เสริมกฎใน `/simplify` ห้ามย้ายตรรกะไปซ่อนใน Config/JSON/DSL ปลอมเพื่อหลอกว่าโค้ดสั้นลง, ให้ตรวจการผูกโยงซ่อนเร้น (`import` side-effects, runtime registration, ไฟล์ config/data ที่อ้างผ่านสตริง) ก่อนลบ Dead Code, ยึดลำดับความสำคัญ **`Behavior > Performance > Size`** (ยอมให้โค้ดยาวขึ้นเฉพาะจุดระหว่างแก้บั๊กได้โดยไม่ตัดฟีเจอร์ และหยุด size-only optimization ทันทีเมื่อพฤติกรรมผ่านครบ), และรันตรวจใหม่หลังย่อโค้ดทุกครั้ง
+- **ห้ามสืบทอดผลผ่านข้ามรอบแก้และนับ Timeout เป็น `FAIL` (`verify-and-debug/SKILL.md`):** เพิ่มกฎ **`Never Inherit a Pass Across Changes`** ใน `/test` (หลังแก้หรือย่อโค้ดรอบใหม่ต้องรันชุดตรวจในขอบเขตใหม่ทั้งหมด และนับคำสั่ง Timeout หรือเอาต์พุตถูกตัดเป็น `FAIL` ไม่ใช่ `PARTIAL`/`SKIP`) พร้อมเพิ่มการตรวจยืนยันหลักฐานรันใหม่ใน `/audit`
+- **กฎแนบ `ask_question` เสมอเมื่อเสนอทางเลือก (`agents-and-handoff.md`, `@lead` ครบ `4` โปรไฟล์, `MANUAL_EN.md` & `MANUAL_TH.md`):** ปรับถ้อยคำจากเชิงห้ามเดิมเป็นเชิงบังคับทุกครั้งที่เสนอทางเลือก (*"Whenever an option is suggested, an `ask_question` tool call must always be included in the same turn."*)
+
+---
 
 ### 2026-12-19 — ตัวช่วยตั้งค่าเริ่มต้น (4 สายงาน + ตัวเลือก `.diff`), เอเจนต์ `@planner`, สกิล `auto-boost` & `auto-learn`, โมเดล `Gemini Helium` และลดขนาด `AGENTS.md`
 
