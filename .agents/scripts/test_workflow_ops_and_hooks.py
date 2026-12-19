@@ -188,6 +188,41 @@ class TestWorkflowOps(unittest.TestCase):
             after_msg = after["injectSteps"][0]["systemMessage"]["systemMessage"]
             self.assertNotIn("First-Time Setup — Initial Setup Wizard", after_msg)
 
+    def test_set_language_permanent_update_preserves_system_english_and_options(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".agents" / "agents").mkdir(parents=True)
+            (root / ".agents" / "ck").mkdir(parents=True)
+            (root / "AGENTS.md").write_text(
+                "Keep system docs in **English**; write replies in plain, everyday **`{{CHAT_AND_ARTIFACTS_LANGUAGE}}`**.\n",
+                encoding="utf-8",
+            )
+            (root / ".agents" / "agents" / "lead.md").write_text(
+                "Write in accessible `{{CHAT_AND_ARTIFACTS_LANGUAGE}}`.\nOptions: (`English`, `Thai`, `Japanese`).\n",
+                encoding="utf-8",
+            )
+            (root / ".agents" / "ck" / "context.json").write_text(
+                json.dumps({"active_objective": "Init", "status": "TEMPLATE_READY"}) + "\n",
+                encoding="utf-8",
+            )
+
+            first = workflow_ops.run_set_language(language="English", repo_root=root)
+            self.assertEqual(first["language"], "English")
+            self.assertIn("everyday **`English`**", (root / "AGENTS.md").read_text(encoding="utf-8"))
+
+            second = workflow_ops.run_set_language(language="Thai", repo_root=root)
+            self.assertEqual(second["language"], "Thai")
+            self.assertEqual(len(second["updated_files"]), 2)
+            self.assertIsNotNone(second["backup_dir"])
+            agents_text = (root / "AGENTS.md").read_text(encoding="utf-8")
+            lead_text = (root / ".agents" / "agents" / "lead.md").read_text(encoding="utf-8")
+            self.assertIn("in **English**", agents_text)
+            self.assertIn("everyday **`Thai`**", agents_text)
+            self.assertIn("accessible `Thai`", lead_text)
+            self.assertIn("(`English`, `Thai`, `Japanese`)", lead_text)
+            ck = json.loads((root / ".agents" / "ck" / "context.json").read_text(encoding="utf-8"))
+            self.assertEqual(ck["chat_language"], "Thai")
+
     def test_setup_deploys_all_four_profiles_and_passes_verify_workflow(self) -> None:
         import shutil
         import verify_workflow

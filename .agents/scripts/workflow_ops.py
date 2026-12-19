@@ -573,24 +573,46 @@ def _placeholder_target_files(root: Path) -> List[Path]:
     return targets
 
 
+def _replace_configured_language(text: str, old_lang: Optional[str], new_lang: str) -> str:
+    updated = text.replace(CHAT_LANG_PLACEHOLDER, new_lang)
+    if old_lang and old_lang != new_lang:
+        pattern = re.compile(
+            r"(everyday \*\*`|accessible `|in `|Lang:\s*)"
+            + re.escape(old_lang)
+            + r"(`(?:\*\*)?|\b)"
+        )
+        updated = pattern.sub(lambda m: f"{m.group(1)}{new_lang}{m.group(2)}", updated)
+    return updated
+
+
 def run_set_language(
     language: str,
     repo_root: Optional[Path] = None,
     create_backup: bool = True,
 ) -> Dict[str, Any]:
-    """Replaces {{CHAT_AND_ARTIFACTS_LANGUAGE}} across workflow files (with Pre-Action Backup) and records chat_language."""
+    """Configures or permanently updates chat/artifacts language across AGENTS.md and workflow files (with Pre-Action Backup)."""
     lang = language.strip()
     if not lang or "{{" in lang or "}}" in lang:
         raise ValueError("Language must be a non-empty string without placeholder braces.")
 
     root = (repo_root or REPO_ROOT).resolve()
-    candidates = [
-        p
-        for p in _placeholder_target_files(root)
-        if p.name != "workflow_hooks.py"
-        and CHAT_LANG_PLACEHOLDER in p.read_text(encoding="utf-8", errors="replace")
-    ]
-    updated_rel = [p.relative_to(root).as_posix() for p in candidates]
+    existing_ck = _load_context_json(root)
+    old_lang = (
+        existing_ck["chat_language"].strip()
+        if isinstance(existing_ck.get("chat_language"), str) and existing_ck["chat_language"].strip()
+        else None
+    )
+
+    candidates: List[Tuple[Path, str]] = []
+    for p in _placeholder_target_files(root):
+        if p.name == "workflow_hooks.py":
+            continue
+        raw = p.read_text(encoding="utf-8", errors="replace")
+        replaced = _replace_configured_language(raw, old_lang, lang)
+        if replaced != raw:
+            candidates.append((p, replaced))
+
+    updated_rel = [p.relative_to(root).as_posix() for p, _ in candidates]
     backup_dir: Optional[Path] = None
     if updated_rel and create_backup:
         backup_dir = run_backup(
@@ -600,9 +622,8 @@ def run_set_language(
             repo_root=root,
         )
 
-    for path in candidates:
-        text = path.read_text(encoding="utf-8")
-        path.write_text(text.replace(CHAT_LANG_PLACEHOLDER, lang), encoding="utf-8")
+    for path, new_text in candidates:
+        path.write_text(new_text, encoding="utf-8")
 
     ck_path = root / ".agents" / "ck" / "context.json"
     if ck_path.is_file():
@@ -742,6 +763,10 @@ def run_setup(
         f"[Setup] Configured lang='{ck.get('chat_language', 'unset')}', "
         f"profile='{ck['workflow_profile']}', save_diff={ck['save_diff']} "
         f"({len(touched_rel)} file(s) updated)."
+    )
+    print(
+        "[Next Step] Once installation is complete, use /plan to begin project planning, "
+        "or /grill-me to elicit requirements step-by-step."
     )
     return {
         "language": ck.get("chat_language"),
