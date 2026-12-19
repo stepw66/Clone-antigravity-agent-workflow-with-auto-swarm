@@ -90,3 +90,27 @@ python -m unittest discover -s .agents/scripts -p "test_*.py" -v
 10. **Premise Check, `> 3` Failures (`/boost`) & Anti-Reward Hacking:** Attack the Premise at $N=2$; if unresolved after `3` attempts, halt, summarize blockers, and recommend invoking native **`/boost`** (`Enter`).
 11. **Reuse-First & `auto-learn`:** Reuse/consolidate first, alert on redundant code, and suggest [auto-learn](./.agents/skills/auto-learn/SKILL.md) on recurring fixes or rule modifications (propose for `/approve`).
 12. **3-Tier Auto Triage (`Tier 0–2` + `auto-boost`):** **Tier 0** (1–2 lines / `<= 3` reads); **Tier 1** (`1–10` files via `invoke_subagent` — trigger/suggest [auto-boost](./.agents/skills/auto-boost/SKILL.md) on complex problems or persistent bugs); **Tier 2** (`>= 11` files or `>= 2` disjoint workstreams via `swarm` per [agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) §5 & Dirty-Tree `workspace:"inherit"` rule in [rules.md](./.agents/rules/rules.md); multi-file read fan-outs via `run_workflow`).
+
+## 10. Standard Tech Stack & Skills by Domain
+*Built-in defaults applied alongside your project's initial `{{TECH_STACK}}` setup (users still fill initial project placeholders as usual; override per project when needed).*
+
+### 1. Coding Domain
+- **Default Stack:** Python 3.11+ (`uv`/`pip`, `pytest`, `ruff`) or TypeScript/Node.js LTS (`pnpm`/`npm`, `vitest`, `eslint`, `prettier`) + `git` checkpoints.
+- **Foundational Capabilities:** `terminal_execution`, `file_system_ops`, `code_verification` (type-check, linter, unit tests), and `browser_preview` / `playwright` (frontend console & UI checks).
+- **Required Verification:** Always run linter and unit tests before marking a task complete.
+
+### 2. Visual & Video Domain
+- **Default Stack:** `FFmpeg`/`FFprobe`, `Remotion` + `TailwindCSS` (motion graphics), Python (`google-genai`, `pillow`, `moviepy`), and Gemini API models (`gemini-2.5-flash-image` / Nano Banana, `veo-3.1`, Gemini TTS / `lyria`).
+- **Foundational Capabilities:** `api_media_generation`, `audio_duration_sync` (`ffprobe`), `video_rendering` (`Remotion`/`FFmpeg` -> `.mp4`), and `visual_inspection` (keyframe/thumbnail layout checks).
+- **Mandatory Rules:**
+  1. Generate and verify all assets in `assets/` (`size > 0KB`) before rendering.
+  2. Calculate exact audio duration via `ffprobe` to sync scene lengths and frame counts.
+  3. Inspect rendered output via `ffprobe` (video + audio streams, resolution, fps) and keyframe checks.
+
+### 3. Docs & Data Analysis Domain
+- **Default Stack:** Python (`pandas`, `numpy`, `openpyxl`, `duckdb`), Visualization (`matplotlib`, `seaborn`, `plotly`), and Docs (`pypdf`/`pdfplumber`, `python-docx`, `reportlab`/`weasyprint`).
+- **Foundational Capabilities:** `code_interpreter_math`, `schema_profiling`, `chart_generation` (high-res `.png` with axis/label checks), and `doc_formatting` (`.md`, multi-sheet `.xlsx`, `.pdf`).
+- **Mandatory Rules:**
+  1. Never perform mental math; always execute Python scripts for calculations and aggregations.
+  2. Inspect data schema, data types, missing values/nulls, and duplicates before running analysis.
+  3. Export clean deliverables (`.xlsx`, `.pdf`, `.md`, or `.png` charts) into `output/`.

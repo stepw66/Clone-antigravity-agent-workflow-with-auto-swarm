@@ -39,3 +39,7 @@ Before editing source code or workflow architecture, `@lead` presents:
 ## 5. Post-Approval Auto-Fix & Closure (`/finalize`)
 - **Post-Approval Auto-Fix:** If `@verifier` reports a defect strictly inside approved scope with zero Conflict/Redundancy, `@lead` may dispatch `@builder` again without re-asking `/approve` (respecting Circuit Breaker $N \ge 3$).
 - **Acceptance Evidence Closure (`/finalize`):** Verify every criterion (`Verified / Not Verified / N/A`), attach modified file links + `.diff` (`workflow_ops.py diff` — **only when `save_diff` is enabled**, skipped when `save_diff=false`), suggest **[auto-learn](../auto-learn/SKILL.md)** if recurring errors were fixed or rules were adjusted, and run `workflow_ops.py log-turn`.
+
+## Default Coding Stack & Foundational Skills (`AGENTS.md` §10)
+- **Core Stack:** Python 3.11+ (`uv`/`pip`, `pytest`, `ruff`) or TypeScript/Node.js LTS (`pnpm`/`npm`, `vitest`, `eslint`, `prettier`) + `git` checkpoints.
+- **Capabilities:** `terminal_execution`, `file_system_ops`, `code_verification`, and `browser_preview`/`playwright` (frontend).

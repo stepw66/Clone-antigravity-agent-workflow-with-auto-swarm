@@ -227,11 +227,11 @@ class TestWorkflowOps(unittest.TestCase):
         import shutil
         import verify_workflow
 
-        for profile_id, expect_builder_policy, expect_snippet in (
-            ("coding", "commandExecutionPolicy: auto", "Software Architect"),
-            ("visual-video", "commandExecutionPolicy: off", "Storyboard & Script Planner"),
-            ("docs-data", "commandExecutionPolicy: auto", "Data Analyst & Outline Planner"),
-            ("all-in-one", "commandExecutionPolicy: auto", "Adaptive Multi-Domain Planner"),
+        for profile_id, expect_builder_policy, expect_snippet, expect_stack_marker in (
+            ("coding", "commandExecutionPolicy: auto", "Software Architect", "pytest"),
+            ("visual-video", "commandExecutionPolicy: auto", "Storyboard & Script Planner", "FFmpeg"),
+            ("docs-data", "commandExecutionPolicy: auto", "Data Analyst & Outline Planner", "pandas"),
+            ("all-in-one", "commandExecutionPolicy: auto", "Adaptive Multi-Domain Planner", "Remotion"),
         ):
             with tempfile.TemporaryDirectory() as tmp:
                 proj = Path(tmp) / "proj"
@@ -257,6 +257,7 @@ class TestWorkflowOps(unittest.TestCase):
                 planner_text = (proj / ".agents" / "agents" / "planner.md").read_text(encoding="utf-8")
                 lead_text = (proj / ".agents" / "agents" / "lead.md").read_text(encoding="utf-8")
                 self.assertIn(expect_builder_policy, builder_text)
+                self.assertIn(expect_stack_marker, builder_text)
                 self.assertIn(expect_snippet, planner_text)
                 self.assertIn("auto-boost", lead_text)
                 self.assertIn("auto-learn", lead_text)

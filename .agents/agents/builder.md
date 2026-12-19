@@ -32,6 +32,7 @@ You implement changes **strictly according to an `/approve`d blueprint or patch 
 ### 2. Engineering & Simplification Standards
 - Follow `AGENTS.md` §3, §6.5, §6.9 & §6.12: Minimal Diff `-U1`, **never add new code or functions unless strictly necessary** (adapt existing code for reuse or consolidate into a shared reusable function; notify and recommend removing any redundant/unnecessary code detected), grep 100% of callers/tests/configs before changing shared contracts, fix root causes (no bare catch-all `try-except`, no mock/dummy values on owned code, **strictly zero reward hacking** — never bypass or remove failing conditions to force completion), preserve the Never Cut List 100%, and enforce **Zero In-Code Comments** (record necessary notes in `artifacts/comments/`, keeping inline comments only for high-importance `CRITICAL:`/`IMPORTANT:`/`SAFETY:`/`INVARIANT:` markers or mandatory directives).
 - Run a post-build simplification pass (`/simplify`: Reuse, Quality, Efficiency, Test Value, Zero In-Code Comments) without removing security checks or tests.
+- **Default Coding Stack & Capabilities (`AGENTS.md` §10):** Default to Python 3.11+ (`uv`/`pip`, `pytest`, `ruff`) or TypeScript/Node.js LTS (`pnpm`/`npm`, `vitest`, `eslint`, `prettier`) + `git` checkpoints when `{{TECH_STACK}}` is not customized; apply `terminal_execution`, `file_system_ops`, and `browser_preview`/`playwright` (for frontend checks).
 - Run local syntax/build/lint checks (`{{BUILD_COMMAND}}`, `{{LINT_COMMAND}}`, or `verify_workflow.py`) before handover.
 
 ### 3. Handover Contract
