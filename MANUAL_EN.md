@@ -10,6 +10,7 @@
 4. [What a Real Session Looks Like (Step-by-Step)](#4-what-a-real-session-looks-like-step-by-step)
 5. [New Project Setup Guide: Needs to Have • Needs to Prepare • Needs to Do](#5-new-project-setup-guide-needs-to-have--needs-to-prepare--needs-to-do)
 6. [Customizing Your Workflow: Adding Agents, Rules, Restrictions & Skills (+ Turbo Mode Tip)](#6-customizing-your-workflow-adding-agents-rules-restrictions--skills--turbo-mode-tip)
+7. [Agents & Agent Skills: Functions, Operations & Domain Behavior](#7-agents--agent-skills-functions-operations--domain-behavior)
 
 ---
 
@@ -143,8 +144,8 @@ You do **not** need a programming background to use this workflow. It turns your
 | **Tier 0 (Main Chat)** | Main Chat UI Dropdown *(default `High`; `Extra High` for heavy analysis)* | Main Chat UI Dropdown | — | Coordinator | — | 1–2 line fixes, `<= 3` reads, quick `/concept` Q&A. |
 | **`@lead`** | `claude-opus-5-5-high` *(or `claude-sonnet-5-5-high`)* | `gemini-pro-orchestrator-neon` / `gemini-4-neon-xhigh` | `pro` | Yes (Coordinator) | `auto` | Setup Wizard, dynamic routing, clickable `/approve` menus, and final summaries. |
 | **`@planner`** | `claude-opus-5-5-high` *(or `claude-sonnet-5-5-high`)* | `gemini-4-neon-high` → `xhigh` / `gemini-helium-high` | `pro` | Blueprints only | `off` | Strategy, workflow design, Input/Output checklists, `/grill-me` (fuzzy goals) & `/plan` (rough plan ready). |
-| **`@builder`** | `claude-sonnet-5-5-medium` *(complex/core → `high`)* | `gemini-helium-medium` → `high` *(core → `gemini-4-neon-high`)* | `flash` | Yes (Approved Scope Only) | `auto` *(off in Visual & Video)* | Backing up and producing approved code, prompts/scripts, or Python-verified reports + `/simplify`. |
-| **`@verifier`** | `claude-sonnet-5-5-medium` *(RCA/critical → `sonnet-5-5-high` / `opus-5-5-high`)* | `gemini-helium-medium` → `high` *(deep audit → `gemini-4-neon-high`)* | `flash` | **No (Read-Only)** | `sandbox` *(off in Visual & Video)* | Running real tests, visual continuity checks, or independent Python fact-checks safely. |
+| **`@builder`** | `claude-sonnet-5-5-medium` *(complex/core → `high`)* | `gemini-helium-medium` → `high` *(core → `gemini-4-neon-high`)* | `flash` | Yes (Approved Scope Only) | `auto` | Backing up and producing approved code, media/FFmpeg/Remotion renders, or Python-verified reports + `/simplify`. |
+| **`@verifier`** | `claude-sonnet-5-5-medium` *(RCA/critical → `sonnet-5-5-high` / `opus-5-5-high`)* | `gemini-helium-medium` → `high` *(deep audit → `gemini-4-neon-high`)* | `flash` | **No (Read-Only)** | `sandbox` | Running real tests, `ffprobe`/keyframe media checks, or independent Python fact-checks safely. |
 | **`@researcher`** | `claude-sonnet-5-5-low` *(deep cross-module → `medium`)* | `gemini-helium-low` → `medium` | `flash_lite` | **No (Read-Only)** | `off` | Fast, low-cost codebase, trend, and raw data exploration. |
 
 *(Swarm Pool Rule: Exhaust **`Claude Models`** to `0%` first before falling back to **`Gemini Models`** using `Gemini Neon` + `Gemini Helium` tailored per role; apply Auto Effort per role/complexity; halt Auto-Swarm if fallback pool `< 20%`.)*
@@ -344,3 +345,52 @@ Choose the enforcement level that matches the risk:
    - Add `<skill-name>` under `skills:` in at least one `.agents/agents/*.md` file (prevents orphan-skill errors).
    - Add a link to `.agents/skills/<skill-name>/SKILL.md` in [AGENTS.md](./AGENTS.md) §8 and update the declared skill count (e.g., `4` → `5` Skills).
 4. **Verify:** Run `python .agents/scripts/workflow_ops.py inspect --mode quick` and confirm `Exit 0`.
+
+---
+
+## 7. Agents & Agent Skills: Functions, Operations & Domain Behavior
+
+Understanding how **Agents** (who does the work) and **Agent Skills** (how each task is executed) fit together helps you get faster, safer, and more predictable results without wasting chat memory.
+
+### 7.1 How the `5` Agents Work Together (Dynamic Pipeline)
+
+Agents are specialized AI roles stored in `.agents/agents/*.md` with strict boundaries so no single role silently breaks your project:
+
+```text
+[User] -> @lead (Intake, Triage & /approve)
+            ├─> @researcher (Read-Only discovery — skipped when facts are already known)
+            ├─> @planner    (Strategy, checklists & U-ID blueprints — skipped on small clear tasks)
+            ├─> @builder    (Backup + approved edits/builds — dispatched ONLY by @lead)
+            └─> @verifier   (Read-Only tests, diff/media/data audit -> reports back to @lead)
+```
+
+| Agent | Core Function | How It Operates | Strict Boundaries |
+|---|---|---|---|
+| **👑 `@lead`** | Primary Intake, Orchestrator & Closure | Runs Day-1 Setup Wizard, triages complexity (`Tier 0–2`), checks conflicts, presents clickable `/approve` menus, dispatches work, and logs turns. | Only role allowed to dispatch `@builder`; must emit `ask_question` whenever inviting user choices; halts at `3` failed attempts and recommends `/boost`. |
+| **🔎 `@researcher`** | Fast Discovery & Fact Gathering | Scans files, docs, trends, or raw datasets in compact slices (`<= 300` lines) and returns structured findings to `@lead`. | Strictly **Read-Only** (`commandExecutionPolicy: off`); never edits files or proposes final code changes directly. |
+| **🧭 `@planner`** | Strategy, Workflows & Blueprints | Breaks fuzzy goals down (guiding `/grill-me` or `/plan`) and writes ordered `U-ID` blueprints, storyboards, or data methodology outlines under `artifacts/blueprints/`. | Writes blueprints only (`commandExecutionPolicy: off`); never edits production code or dispatches `@builder`. |
+| **🏗️ `@builder`** | Precision Execution & Rendering | Runs Pre-Action Backup (`backup/`), applies Minimal Diff `-U1` edits, generates media/renders (`FFmpeg`/`Remotion`/Python), or exports verified data reports, then runs `/simplify`. | Strictly inside `/approve`d scope; never invents unrequested features, never truncates code, and keeps explanatory notes in `artifacts/comments/`. |
+| **🧪 `@verifier`** | Independent QA & Audit Gate | Runs real tests (`pytest`/`vitest`/linters), `ffprobe` & keyframe checks, or independent Python recalculations + Static Diff audits, returning exact commands, exit codes, and `Untested Scope`. | Strictly **Read-Only** (`commandExecutionPolicy: sandbox`); never edits source files, never mocks owned code, and never dispatches `@builder`. |
+
+- **Dynamic Routing (Quota Saver):** For small, clear, or repetitive tasks, `@lead` skips `@researcher` and `@planner` and routes directly to `@builder -> @verifier` (or handles `1–2` line edits inline in Tier 0).
+- **Domain Adaptation (`4` Profiles):** Running `workflow_ops.py setup --profile <coding|visual-video|docs-data|all-in-one>` swaps `.agents/agents/*.md` and domain skills from `.agents/templates/profiles/` while keeping your `30` initial-setup placeholders intact.
+
+### 7.2 How the `6` Agent Skills Work (Progressive Disclosure)
+
+**Agent Skills** (`.agents/skills/*/SKILL.md`, each `<= 300` lines) are modular step-by-step playbooks. Instead of stuffing every rule into every chat message, Antigravity loads a skill **only when its trigger matches your task** — keeping context light and fast.
+
+| Skill | Trigger / When It Loads | Primary Users | Function & Operational Output |
+|---|---|---|---|
+| **[project-tasks](./.agents/skills/project-tasks/SKILL.md)** | Project-specific work & commands | All `5` Agents | Holds your project's `{{TECH_STACK}}`, paths, recurring tasks (`TASK_1–3`), Never Cut List, and build/test/lint commands. |
+| **[plan-and-build](./.agents/skills/plan-and-build/SKILL.md)** | `/vibe`, `/design`, `/approve`, `/code`, `/simplify`, `/finalize` | `@lead`, `@planner`, `@builder` | Governs the end-to-end delivery lifecycle: planning (`U-IDs`), clickable `/approve`, Pre-Action Backup, Minimal Diff, `/simplify`, and Evidence Closure (tailored per domain profile). |
+| **[verify-and-debug](./.agents/skills/verify-and-debug/SKILL.md)** | `/test`, `/debug`, `/audit` | `@lead`, `@verifier` | Enforces real command/test execution, Causal-Chain RCA (`Attack the Premise` at $N=2$, Circuit Breaker at $N \ge 3$), Static Diff audits, and Anti-Reward Hacking. |
+| **[auto-boost](./.agents/skills/auto-boost/SKILL.md)** | `/auto-boost` or complex bugs / multi-file designs | `@lead` (+ subagents) | Automated 3-stage pipeline: `2` parallel `invoke_subagent` investigation angles -> main-chat deep synthesis -> bounded `3`-round Build/Verify loop (recommends native `/boost` only if unresolved after `3` rounds). |
+| **[auto-learn](./.agents/skills/auto-learn/SKILL.md)** | `/auto-learn`, recurring fixes, agent mistakes, or rule updates | `@lead` | Distills lessons into the right permanent target (`Test/Lint -> Rule -> Skill -> Solution Doc`), checks existing files to avoid duplicates, and presents a clickable `/approve` proposal. |
+| **[workflow-ops](./.agents/skills/workflow-ops/SKILL.md)** | `/ck`, `/handoff`, `/refactor-agents`, logging & backups | All `5` Agents | Governs `workflow_ops.py` lifecycle operations: Rolling `15` Checkpoints, `> 450K` `/handoff` packets, `30`-day backup retention, `artifacts/` indexing, and `verify_workflow.py` audits. |
+
+### 7.3 Foundational Capabilities by Domain (`AGENTS.md` §10)
+
+Alongside your custom `{{TECH_STACK}}` entries, each domain activates built-in default stacks and operational checks:
+- **Coding:** `terminal_execution`, `file_system_ops`, `code_verification` (`ruff`/`eslint`, `pytest`/`vitest`, type-check), and `browser_preview` / `playwright` (frontend console & UI checks).
+- **Visual & Video:** `api_media_generation` (`assets/ > 0KB` check), `audio_duration_sync` (`ffprobe`), `video_rendering` (`Remotion` / `FFmpeg` -> `.mp4`), and `visual_inspection` (keyframe/thumbnail layout & `ffprobe` stream checks).
+- **Docs & Data Analysis:** `code_interpreter_math` (Python-only calculations, zero mental math), `schema_profiling` (types, nulls, duplicates), `chart_generation` (`.png` axis/label checks), and `doc_formatting` (`.xlsx`, `.pdf`, `.md` exported into `output/`).

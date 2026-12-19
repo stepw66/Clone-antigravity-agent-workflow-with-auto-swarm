@@ -10,6 +10,7 @@
 4. [ตัวอย่างการใช้งานจริงตั้งแต่เปิดแชตจนจบงาน](#4-ตัวอย่างการใช้งานจริงตั้งแต่เปิดแชตจนจบงาน)
 5. [คู่มือเริ่มต้นสำหรับโปรเจกต์ใหม่: ต้องมีอะไร • ต้องเตรียมอะไร • ต้องทำอะไร](#5-คู่มือเริ่มต้นสำหรับโปรเจกต์ใหม่-ต้องมีอะไร--ต้องเตรียมอะไร--ต้องทำอะไร)
 6. [วิธีปรับแต่งเวิร์กโฟลว์: เพิ่ม Agent, กฎ, ข้อห้าม และ Skill (+ แนะนำเปิด Turbo Mode)](#6-วิธีปรับแต่งเวิร์กโฟลว์-เพิ่ม-agent-กฎ-ข้อห้าม-และ-skill--แนะนำเปิด-turbo-mode)
+7. [การทำงานและหน้าที่ของ Agents และ Agent Skills](#7-การทำงานและหน้าที่ของ-agents-และ-agent-skills)
 
 ---
 
@@ -143,8 +144,8 @@
 | **Tier 0 (แชตหลัก)** | ใช้โมเดลจากเมนูบนหน้าจอแอป *(ค่าเริ่มต้น `High`; งานวิเคราะห์หนักสลับ `Extra High`)* | ใช้โมเดลจากเมนูบนหน้าจอแอป | — | หัวหน้างาน | — | แก้ `1–2` บรรทัด, อ่าน `<= 3` ไฟล์, ถามตอบ `/concept` |
 | **`@lead`** | `claude-opus-5-5-high` *(หรือ `claude-sonnet-5-5-high`)* | `gemini-pro-orchestrator-neon` / `gemini-4-neon-xhigh` | `pro` | ได้ (หัวหน้างาน) | `auto` | พาตั้งค่าเริ่มต้น, จัดเส้นทางงาน, แสดงเมนูคลิก `/approve`, และสรุปงาน |
 | **`@planner`** | `claude-opus-5-5-high` *(หรือ `claude-sonnet-5-5-high`)* | `gemini-4-neon-high` → `xhigh` / `gemini-helium-high` | `pro` | พิมพ์เขียวเท่านั้น | `off` | วางกลยุทธ์, ออกแบบเวิร์กโฟลว์, แตกเช็กลิสต์ Input/Output, แนะ `/grill-me` (แตกโจทย์) หรือ `/plan` (มีแผนคร่าวๆ แล้ว) |
-| **`@builder`** | `claude-sonnet-5-5-medium` *(งานซับซ้อน/ระบบหลัก → `high`)* | `gemini-helium-medium` → `high` *(ระบบหลัก → `gemini-4-neon-high`)* | `flash` | ได้ (เฉพาะที่อนุมัติ) | `auto` *(ปิดใน Visual & Video)* | สำรองไฟล์และสร้างโค้ด สคริปต์/Prompt หรือรายงานคำนวณด้วย Python + `/simplify` |
-| **`@verifier`** | `claude-sonnet-5-5-medium` *(RCA/Diff สำคัญ → `sonnet-5-5-high` / `opus-5-5-high`)* | `gemini-helium-medium` → `high` *(ออดิทลึก → `gemini-4-neon-high`)* | `flash` | **ไม่ได้ (อ่านอย่างเดียว)** | `sandbox` *(ปิดใน Visual & Video)* | รันเทสต์จริง, ตรวจความต่อเนื่องภาพ/วิดีโอ, หรือทวนตัวเลขด้วย Python โดยไม่แอบแก้ไฟล์ |
+| **`@builder`** | `claude-sonnet-5-5-medium` *(งานซับซ้อน/ระบบหลัก → `high`)* | `gemini-helium-medium` → `high` *(ระบบหลัก → `gemini-4-neon-high`)* | `flash` | ได้ (เฉพาะที่อนุมัติ) | `auto` | สำรองไฟล์และสร้างโค้ด, เรนเดอร์สื่อ (`FFmpeg`/`Remotion`/Python) หรือรายงานคำนวณด้วย Python + `/simplify` |
+| **`@verifier`** | `claude-sonnet-5-5-medium` *(RCA/Diff สำคัญ → `sonnet-5-5-high` / `opus-5-5-high`)* | `gemini-helium-medium` → `high` *(ออดิทลึก → `gemini-4-neon-high`)* | `flash` | **ไม่ได้ (อ่านอย่างเดียว)** | `sandbox` | รันเทสต์จริง, ตรวจสื่อ/คีย์เฟรมด้วย `ffprobe`, หรือทวนตัวเลขด้วย Python โดยไม่แอบแก้ไฟล์ |
 | **`@researcher`** | `claude-sonnet-5-5-low` *(งานค้นข้ามโมดูล → `medium`)* | `gemini-helium-low` → `medium` | `flash_lite` | **ไม่ได้ (อ่านอย่างเดียว)** | `off` | ค้นหาไฟล์, เทรนด์, ข้อมูลดิบ และเอกสารอย่างรวดเร็วประหยัดโควตา |
 
 *(กฎ 2 พูล Swarm: ใช้ **`Claude Models`** ให้หมด `0%` ก่อนสลับไป **`Gemini Models`** โดยจัดสรร `Gemini Neon` + `Gemini Helium` ตามบทบาท พร้อมปรับ Auto Effort ตามความซับซ้อน และหยุด Auto-Swarm หากพูลสำรองเหลือ `< 20%`)*
@@ -344,3 +345,52 @@
    - เพิ่ม `<skill-name>` ลงใน `skills:` ของไฟล์ `.agents/agents/*.md` อย่างน้อย 1 ไฟล์ (เพื่อไม่ให้เกิดข้อผิดพลาด Orphan Skill)
    - เพิ่มลิงก์ไปยัง `.agents/skills/<skill-name>/SKILL.md` ใน [AGENTS.md](./AGENTS.md) §8 และอัปเดตตัวเลขจำนวนสกิล (เช่น `4` → `5` Skills)
 4. **ตรวจความสมบูรณ์:** รัน `python .agents/scripts/workflow_ops.py inspect --mode quick` ยืนยัน `Exit 0`
+
+---
+
+## 7. การทำงานและหน้าที่ของ Agents และ Agent Skills
+
+การเข้าใจความต่างระหว่าง **Agents** (ใครเป็นคนรับผิดชอบงาน) และ **Agent Skills** (คู่มือขั้นตอนการทำงานที่เปิดใช้ตามสถานการณ์) จะช่วยให้คุณสั่งงานได้ตรงจุด ปลอดภัย และประหยัดโควตาความจำแชตมากขึ้นครับ
+
+### 7.1 หน้าที่และวงจรการทำงานร่วมกันของ Agents ทั้ง `5` บทบาท
+
+**Agents** คือบทบาทเฉพาะทางของ AI ที่เก็บไว้ใน `.agents/agents/*.md` โดยแบ่งขอบเขตและสิทธิ์เครื่องมือชัดเจน เพื่อไม่ให้บทบาทใดแอบแก้ไฟล์หรือข้ามขั้นตอนโดยพลการ:
+
+```text
+[ผู้ใช้] -> @lead (รับโจทย์ ประเมินความเสี่ยง และขอ /approve)
+              ├─> @researcher (ค้นหาข้อมูลแบบอ่านอย่างเดียว — ข้ามได้ถ้ารู้ข้อมูลครบแล้ว)
+              ├─> @planner    (วางกลยุทธ์ เช็กลิสต์ และพิมพ์เขียว U-ID — ข้ามได้ในงานเล็กที่ชัดแล้ว)
+              ├─> @builder    (สำรองไฟล์ + ลงมือสร้าง/แก้ไข — รับคำสั่งจาก @lead เท่านั้น)
+              └─> @verifier   (รันเทสต์ ตรวจ Diff/สื่อ/ตัวเลขแบบอ่านอย่างเดียว -> รายงานกลับ @lead)
+```
+
+| Agent | หน้าที่หลัก | วิธีการทำงาน | ขอบเขตและข้อห้ามเด็ดขาด |
+|---|---|---|---|
+| **👑 `@lead`** | หัวหน้างาน รับโจทย์ และปิดงาน | พาตั้งค่าเริ่มต้น, ประเมินระดับงาน (`Tier 0–2`), ตรวจจุดขัดแย้ง, เปิดเมนูคลิก `/approve`, จ่ายงาน และสรุปปิดงานพร้อมบันทึกประวัติ | เป็นคนเดียวที่สั่ง `@builder` ได้; ห้ามเขียนชวนเลือกตัวเลือกโดยไม่แนบ `ask_question`; หยุดเมื่อพลาดครบ `3` รอบแล้วแนะนำ `/boost` |
+| **🔎 `@researcher`** | นักค้นข้อมูลและสำรวจโครงสร้าง | ค้นหาโค้ด เอกสาร เทรนด์ หรือข้อมูลดิบแบบอ่านทีละช่วง ($\le 300$ บรรทัด) แล้วสรุปข้อเท็จจริงส่ง `@lead` | **อ่านอย่างเดียว 100%** (`commandExecutionPolicy: off`) ห้ามแก้ไฟล์หรือสั่งแก้โค้ดเอง |
+| **🧭 `@planner`** | นักวางกลยุทธ์และออกแบบพิมพ์เขียว | แตกโจทย์ที่ไม่ชัด (แนะนำ `/grill-me` หรือ `/plan`) และเขียนพิมพ์เขียวลำดับขั้น (`U-IDs`), Storyboard หรือโครงร่างวิเคราะห์ลง `artifacts/blueprints/` | เขียนเฉพาะไฟล์พิมพ์เขียว (`commandExecutionPolicy: off`) ห้ามแก้โค้ดจริงและห้ามสั่ง `@builder` โดยตรง |
+| **🏗️ `@builder`** | ช่างลงมือสร้างและเรนเดอร์งาน | สำรองไฟล์ก่อนแก้ (`backup/`), แก้ไขแบบ Minimal Diff `-U1`, รันสคริปต์สร้างสื่อ/เรนเดอร์ (`FFmpeg`/`Remotion`/Python) หรือสร้างรายงานข้อมูล แล้วขัดเกลาด้วย `/simplify` | ทำเฉพาะในขอบเขตที่ผ่าน `/approve`; ห้ามตัดทอนโค้ด (`// ...`) และเก็บโน้ตอธิบายไว้ใน `artifacts/comments/` |
+| **🧪 `@verifier`** | ผู้ทดสอบและผู้ตรวจอิสระ | รันเทสต์จริง (`pytest`/`vitest`/Linter), ตรวจสื่อ/คีย์เฟรมด้วย `ffprobe` หรือทวนตัวเลขด้วย Python คู่กับการตรวจ Static Diff พร้อมรายงานคำสั่งและ Exit Code จริง | **อ่านอย่างเดียว 100%** (`commandExecutionPolicy: sandbox`) ห้ามแก้ซอร์สโค้ด ห้าม Mock โค้ดตัวเอง และห้ามสั่ง `@builder` โดยตรง |
+
+- **การจัดเส้นทางอัตโนมัติ (Dynamic Routing):** งานเล็กหรือชัดเจน `@lead` จะข้าม `@researcher` และ `@planner` ไปยัง `@builder -> @verifier` ทันที (หรืองาน `1–2` บรรทัดจบใน Tier 0) เพื่อประหยัดโควตา
+- **การปรับบทบาทตามสายงาน (`4` โปรไฟล์):** เมื่อรัน `workflow_ops.py setup --profile <coding|visual-video|docs-data|all-in-one>` ระบบจะปรับไฟล์ใน `.agents/agents/` และสกิลจาก `.agents/templates/profiles/` ให้ตรงสายงาน โดยยังคงช่องกรอกข้อมูลตั้งต้น `30` ช่องไว้เหมือนเดิม
+
+### 7.2 การทำงานของ Agent Skills ทั้ง `6` สกิล (Progressive Disclosure)
+
+**Agent Skills** (`.agents/skills/*/SKILL.md` ยาวไม่เกิน `300` บรรทัดต่อไฟล์) คือคู่มือขั้นตอนย่อยที่ Antigravity จะ **โหลดเข้าความจำเฉพาะตอนมีคำสั่งหรือสถานการณ์ตรงกันเท่านั้น** เพื่อให้ความจำแชตเบาและตอบได้แม่นยำ
+
+| Skill | จังหวะเรียกใช้ / Trigger | ผู้ใช้งานหลัก | หน้าที่และผลลัพธ์ที่ได้ |
+|---|---|---|---|
+| **[project-tasks](./.agents/skills/project-tasks/SKILL.md)** | งานเฉพาะของโปรเจกต์และคำสั่งรัน | ทั้ง `5` Agents | เก็บ `{{TECH_STACK}}`, โฟลเดอร์งาน, งานทำซ้ำ (`TASK_1–3`), Never Cut List และคำสั่ง build/test/lint ของโปรเจกต์ |
+| **[plan-and-build](./.agents/skills/plan-and-build/SKILL.md)** | `/vibe`, `/design`, `/approve`, `/code`, `/simplify`, `/finalize` | `@lead`, `@planner`, `@builder` | คุมวงจรการทำงานตั้งแต่ต้นจนจบ: วางแผน (`U-IDs`), ขอคลิก `/approve`, Backup, Minimal Diff, `/simplify` และปิดงานด้วยหลักฐาน (ปรับตามโปรไฟล์สายงาน) |
+| **[verify-and-debug](./.agents/skills/verify-and-debug/SKILL.md)** | `/test`, `/debug`, `/audit` | `@lead`, `@verifier` | คุมการรันเทสต์จริง, หาสาเหตุรากเหง้าแบบ Causal-Chain (`Attack the Premise` ที่รอบ `2`, Circuit Breaker ที่รอบ `3`), ตรวจ Static Diff และห้ามทำ Reward Hacking |
+| **[auto-boost](./.agents/skills/auto-boost/SKILL.md)** | `/auto-boost` หรือโจทย์ซับซ้อน/บั๊กแก้ไม่ตก | `@lead` (+ subagents) | ไปป์ไลน์อัตโนมัติ 3 ช่วง: แยกสายสืบสวนคู่ขนาน `2` ทาง (`invoke_subagent`) -> ตัวหลักสังเคราะห์ -> วน Build/Verify สูงสุด `3` รอบ (พลาดครบ `3` รอบจึงแนะนำ `/boost`) |
+| **[auto-learn](./.agents/skills/auto-learn/SKILL.md)** | `/auto-learn`, แก้บั๊กซ้ำ, เอเจนต์ทำพลาด หรือปรับกฎ | `@lead` | ถอดบทเรียนลงปลายทางถาวร (`Test/Lint -> Rule -> Skill -> Solution Doc`), ตรวจไฟล์เดิมเพื่อไม่ให้ซ้ำซ้อน และร่าง Proposal รอคลิก `/approve` |
+| **[workflow-ops](./.agents/skills/workflow-ops/SKILL.md)** | `/ck`, `/handoff`, `/refactor-agents`, บันทึกและสำรองไฟล์ | ทั้ง `5` Agents | คุมคำสั่ง `workflow_ops.py`: จุดเซฟหมุนเวียน `15` ก้าว, แพ็กเกจ `/handoff` เมื่อเกิน `450K`, เก็บ Backup สูงสุด `30` วัน, สารบัญ `artifacts/` และตรวจสุขภาพ `verify_workflow.py` |
+
+### 7.3 ความสามารถพื้นฐานตาม 3 สายงาน (`AGENTS.md` §10)
+
+นอกจาก `{{TECH_STACK}}` ที่ผู้ใช้กรอกเอง แต่ละสายงานมีชุดความสามารถและเกณฑ์ตรวจมาตรฐานติดมาให้ทันที:
+- **Coding:** `terminal_execution`, `file_system_ops`, `code_verification` (`ruff`/`eslint`, `pytest`/`vitest`, type-check) และ `browser_preview` / `playwright` (ตรวจหน้าเว็บและ Console Error)
+- **Visual & Video:** `api_media_generation` (ตรวจ `assets/ > 0KB`), `audio_duration_sync` (`ffprobe`), `video_rendering` (`Remotion` / `FFmpeg` -> `.mp4`) และ `visual_inspection` (ตรวจคีย์เฟรม/Thumbnail และสตรีมภาพ-เสียงผ่าน `ffprobe`)
+- **Docs & Data Analysis:** `code_interpreter_math` (คำนวณด้วย Python เท่านั้น ห้ามคิดเลขในใจ), `schema_profiling` (ตรวจคอลัมน์ ชนิดข้อมูล ค่าว่าง ค่าซ้ำ), `chart_generation` (ตรวจแกนและป้ายกำกับกราฟ `.png`) และ `doc_formatting` (ส่งออก `.xlsx`, `.pdf`, `.md` ลง `output/`)
