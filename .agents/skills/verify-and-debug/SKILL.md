@@ -1,6 +1,6 @@
 ---
 name: verify-and-debug
-description: "Dynamic test execution (/test), Causal-Chain RCA debugging (/debug), Read-Only static diff auditing (/audit), Circuit Breaker N >= 3, and Compound Learning (/compound)."
+description: "Dynamic test execution (/test), Causal-Chain RCA debugging (/debug), Read-Only static diff auditing (/audit), Circuit Breaker N >= 3 (recommend /boost), and Auto-Learn handover."
 ---
 
 # Skill: verify-and-debug
@@ -18,7 +18,7 @@ When tests fail or bugs occur, do **not** guess-patch:
 2. **Hypothesis -> Prediction -> Check:** State a falsifiable hypothesis, predict what a targeted read/test will show, and verify.
 3. **Causal Chain:** Trace `Trigger -> Intermediate State -> Root Cause -> Symptom` and fix at the root cause (never hide with broad `try-except` or dummy defaults).
 4. **Attack the Premise ($N = 2$):** After `2` failed fix attempts on the same premise, stop and explicitly challenge the underlying assumption (wrong file, wrong runner, stale cache, mismatched contract, OS line endings).
-5. **Circuit Breaker & >3 Failures Escalation ($N \ge 3$):** After `3` consecutive failed cycles on the same root cause (reset on pass, new root cause, or environment failure), **never exceed `3` failed attempts and never engage in reward hacking** — emit `HALT_CIRCUIT_BREAKER` to `@lead` and immediately notify the user to collaborate on a solution.
+5. **Circuit Breaker & >3 Attempts Escalation ($N \ge 3$):** After `3` consecutive failed attempts on the same root cause (reset on pass, new root cause, or environment failure), **never exceed `3` failed attempts and never engage in reward hacking** — emit `HALT_CIRCUIT_BREAKER` to `@lead`, summarize verified root-cause evidence and blockers, and **recommend that the user invoke native `/boost`** (type `/boost` + `Enter`) to resolve it collaboratively.
 
 ## 3. Read-Only Static Diff Audit (`/audit`)
 1. Inspect `git diff -U1` (or `python .agents/scripts/workflow_ops.py diff` in non-Git repos) against approved scope.
@@ -26,8 +26,5 @@ When tests fail or bugs occur, do **not** guess-patch:
 3. Check Never Cut List (`{{NEVER_CUT_LIST}}`), **Anti-Reward Hacking** (no bypassed issues or deleted/weakened failing conditions to force completion), redundant/unnecessary code (notify user and recommend removal), Zero-Mock, Zero In-Code Comments (notes in `artifacts/comments/`, allowing only high-importance exceptions/directives), crash-hiding `try-except`, `BOM=False`, no hardcoded drive letters, no truncation ellipses, and clean `.agents/ck/last_alert.log`.
 4. Issue `Static Audit: PASS / FAIL / PARTIAL / NOT AUDITED` with severity-ranked findings (`Critical`, `Major`, `Minor`) back to `@lead`.
 
-## 4. Compound Learning (`/compound`)
-After closing a non-trivial bug or recurring architectural pitfall with `PASS`, permanently prevent recurrence using the **cheapest effective guard first**:
-1. **Automated Test or Linter Rule (Preferred):** Add a regression test in `{{TEST_DIR}}` or a check in `.agents/scripts/verify_workflow.py` / `workflow_hooks.py`.
-2. **Operational Rule / Skill Update:** Update `.agents/rules/rules.md` or a skill only for constraints a linter cannot enforce.
-3. **Solution / Lesson Document:** Record under `artifacts/solutions/<category>/<slug>.md` or `artifacts/Lessons/YYYY-MM-DD/` and index its `README.md`.
+## 4. Post-Task Auto-Learn Handover (`auto-learn`)
+After closing a recurring error fix or whenever the user provides additional instructions to modify workflow rules, hand off to **[auto-learn](../auto-learn/SKILL.md)** to select the cheapest durable guard (`Test/Lint -> Rule -> Skill -> Solution Doc`), check existing files first to avoid duplication, and present a Proposal for `/approve` before editing.

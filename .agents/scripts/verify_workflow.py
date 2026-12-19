@@ -289,9 +289,9 @@ def audit_workspace(root: Path) -> List[str]:
                 if drive_re.search(line):
                     errors.append(f"{rel_py}:{idx}: hardcoded drive letter detected")
 
-    # Validate JSON templates under .agents/templates/
+    # Validate JSON templates under .agents/templates/ (including profile templates)
     if templates_dir.is_dir():
-        for tmpl_json in sorted(templates_dir.glob("*.json")):
+        for tmpl_json in sorted(templates_dir.rglob("*.json")):
             raw_j = tmpl_json.read_bytes()
             rel_j = tmpl_json.relative_to(root).as_posix()
             if raw_j.startswith(b"\xef\xbb\xbf"):

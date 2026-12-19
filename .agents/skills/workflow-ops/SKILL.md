@@ -42,7 +42,10 @@ description: "O(1) session rehydration, Rolling 15 Checkpoints (/ck), new-window
 
 ## 5. Essential CLI Operations
 ```bash
-# Set user chat & artifacts language for first-time setup (creates backup automatically)
+# First-time Initial Setup Wizard: language + task profile (coding|visual-video|docs-data|all-in-one) + optional .diff saving
+python .agents/scripts/workflow_ops.py setup --lang "<Language>" --profile coding --save-diff on
+
+# Legacy/standalone language update (creates backup automatically)
 python .agents/scripts/workflow_ops.py set-language --lang "<Language>"
 
 # Scan remaining {{PLACEHOLDERS}} across the workflow
@@ -51,7 +54,7 @@ python .agents/scripts/workflow_ops.py check-placeholders
 # Pre-Action Backup with SHA-256 manifest (auto-prunes backups older than 30 days)
 python .agents/scripts/workflow_ops.py backup --topic "<topic>" <files...>
 
-# Generate -U1 diff against latest backup (works even without .git)
+# Generate -U1 diff against latest backup (respects save_diff preference; pass --force to override)
 python .agents/scripts/workflow_ops.py diff --output "artifacts/diffs/YYYY-MM-DD/<topic>.diff"
 
 # Preview or apply SHA-256 verified rollback from a backup manifest
@@ -66,6 +69,6 @@ python .agents/scripts/workflow_ops.py inspect --mode quick
 # Generate a new-window handoff packet (.agents/ck/HANDOFF.md + artifacts/handoffs/) with source conversation ID
 python .agents/scripts/workflow_ops.py handoff --objective "<next objective>" --conversation-id "<id>" --next "<step 1>"
 
-# Audit AGENTS.md, 4 Agents, 4 Skills, hooks.json, scripts, workflows & artifacts
+# Audit AGENTS.md, 5 Agents, 4 Skills, hooks.json, scripts, profiles, workflows & artifacts
 python .agents/scripts/verify_workflow.py
 ```

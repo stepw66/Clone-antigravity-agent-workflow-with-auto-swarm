@@ -171,7 +171,8 @@ class TestWorkflowOps(unittest.TestCase):
 
             before = workflow_hooks.handle_session_start({}, repo_root=root)
             before_msg = before["injectSteps"][0]["systemMessage"]["systemMessage"]
-            self.assertIn("First-Time Setup — Language Selection", before_msg)
+            self.assertIn("First-Time Setup — Initial Setup Wizard", before_msg)
+            self.assertIn("workflow_ops.py setup", before_msg)
 
             res = workflow_ops.run_set_language(language="Thai", repo_root=root)
             self.assertEqual(res["language"], "Thai")
@@ -185,7 +186,85 @@ class TestWorkflowOps(unittest.TestCase):
 
             after = workflow_hooks.handle_session_start({}, repo_root=root)
             after_msg = after["injectSteps"][0]["systemMessage"]["systemMessage"]
-            self.assertNotIn("First-Time Setup — Language Selection", after_msg)
+            self.assertNotIn("First-Time Setup — Initial Setup Wizard", after_msg)
+
+    def test_setup_deploys_all_four_profiles_and_passes_verify_workflow(self) -> None:
+        import shutil
+        import verify_workflow
+
+        for profile_id, expect_builder_policy, expect_snippet in (
+            ("coding", "commandExecutionPolicy: auto", "Software Architect"),
+            ("visual-video", "commandExecutionPolicy: off", "Storyboard & Script Planner"),
+            ("docs-data", "commandExecutionPolicy: auto", "Data Analyst & Outline Planner"),
+            ("all-in-one", "commandExecutionPolicy: auto", "Adaptive Multi-Domain Planner"),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                proj = Path(tmp) / "proj"
+                shutil.copytree(
+                    TEMPLATE_ROOT,
+                    proj,
+                    ignore=shutil.ignore_patterns(".git", "backup", "__pycache__"),
+                )
+                res = workflow_ops.run_setup(
+                    language="Thai",
+                    profile=profile_id,
+                    save_diff=(profile_id in ("coding", "all-in-one")),
+                    repo_root=proj,
+                )
+                self.assertEqual(res["language"], "Thai")
+                self.assertEqual(res["profile"], profile_id)
+                self.assertEqual(res["save_diff"], profile_id in ("coding", "all-in-one"))
+                self.assertTrue(res["setup_completed"])
+                self.assertIsNotNone(res["backup_dir"])
+                self.assertTrue((Path(res["backup_dir"]) / "manifest.json").is_file())
+
+                builder_text = (proj / ".agents" / "agents" / "builder.md").read_text(encoding="utf-8")
+                planner_text = (proj / ".agents" / "agents" / "planner.md").read_text(encoding="utf-8")
+                lead_text = (proj / ".agents" / "agents" / "lead.md").read_text(encoding="utf-8")
+                self.assertIn(expect_builder_policy, builder_text)
+                self.assertIn(expect_snippet, planner_text)
+                self.assertIn("auto-boost", lead_text)
+                self.assertIn("auto-learn", lead_text)
+                self.assertTrue((proj / ".agents" / "skills" / "auto-boost" / "SKILL.md").is_file())
+                self.assertTrue((proj / ".agents" / "skills" / "auto-learn" / "SKILL.md").is_file())
+                self.assertNotIn("{{CHAT_AND_ARTIFACTS_LANGUAGE}}", (proj / "AGENTS.md").read_text(encoding="utf-8"))
+
+                audit_errors = verify_workflow.audit_workspace(proj)
+                self.assertEqual(audit_errors, [], f"Profile '{profile_id}' failed verify_workflow: {audit_errors}")
+
+    def test_save_diff_toggle_honored_and_persisted_across_log_turn(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".agents" / "ck").mkdir(parents=True)
+            (root / "AGENTS.md").write_text("Lang: {{CHAT_AND_ARTIFACTS_LANGUAGE}}\n", encoding="utf-8")
+            (root / ".agents" / "ck" / "context.json").write_text(
+                json.dumps({"active_objective": "Init", "status": "TEMPLATE_READY"}) + "\n",
+                encoding="utf-8",
+            )
+
+            workflow_ops.run_setup(language="English", save_diff=False, repo_root=root)
+
+            target = root / "sample.txt"
+            target.write_text("before\n", encoding="utf-8")
+            bdir = workflow_ops.run_backup(topic="diff_toggle", files=["sample.txt"], repo_root=root)
+            target.write_text("after\n", encoding="utf-8")
+
+            skipped_out = root / "artifacts" / "diffs" / "skipped.diff"
+            diff_text = workflow_ops.run_diff(backup_dir=bdir, output=skipped_out, repo_root=root)
+            self.assertEqual(diff_text, "")
+            self.assertFalse(skipped_out.exists())
+
+            forced_out = root / "artifacts" / "diffs" / "forced.diff"
+            forced_text = workflow_ops.run_diff(backup_dir=bdir, output=forced_out, repo_root=root, force=True)
+            self.assertIn("+after", forced_text)
+            self.assertTrue(forced_out.is_file())
+
+            workflow_ops.run_log_turn(title="Turn 1", summary="Verified persistence", repo_root=root)
+            ck = json.loads((root / ".agents" / "ck" / "context.json").read_text(encoding="utf-8"))
+            self.assertEqual(ck["chat_language"], "English")
+            self.assertEqual(ck["workflow_profile"], "coding")
+            self.assertIs(ck["save_diff"], False)
+            self.assertIs(ck["setup_completed"], True)
 
     def test_rollback_dry_run_apply_and_sha256_mismatch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

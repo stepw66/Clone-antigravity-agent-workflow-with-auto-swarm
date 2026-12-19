@@ -2,7 +2,7 @@
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/F6V72AZBUH)
 
-> **Language / เลือกภาษา:** [English](#english) | [ภาษาไทย](#ภาษาไทย) | [Sponsor / สนับสนุนโปรเจกต์](#support-this-project)  
+> **Language / เลือกภาษา:** [English](#english) | [ภาษาไทย](#ภาษาไทย) | [Changelog / ประวัติการเปลี่ยนแปลง](./CHANGELOG.md) | [Sponsor / สนับสนุนโปรเจกต์](#support-this-project)  
 > **Complete Manuals / คู่มือฉบับสมบูรณ์:** [MANUAL_EN.md](./MANUAL_EN.md) (English) | [MANUAL_TH.md](./MANUAL_TH.md) (ภาษาไทย)
 
 ---
@@ -16,16 +16,17 @@ Even if you are **not a programmer**, you can drop these files into any project 
 
 ### What It Does for You
 
-- **Pick Your Language on Day 1 (No Editing Needed):** The first time you open a chat, the assistant automatically shows a clickable menu to choose your preferred language (English, Thai, Japanese, Chinese, or any language). It keeps internal rules in English behind the scenes to save AI memory, while talking to you in plain, everyday words.
+- **Day-1 Initial Setup Wizard (Language, 4 Task Profiles & Optional `.diff`):** On first launch, the assistant presents **one clickable `ask_question` wizard** to pick: (1) your preferred language (`English`, `Thai`, `Japanese`, `Chinese`, or any language), (2) your **workflow profile matching the nature of the task** (`1. Coding` | `2. Visual & Video` | `3. Docs & Data Analysis` | `4. All-in-one` — automatically deploying the right agents, least-privilege tools, and tailored skills), and (3) **optional `.diff` saving** (choose whether to save code-editing `.diff` documents under `artifacts/diffs/`). Internal rules stay in English to save tokens while replies use plain, everyday words.
 - **Click Instead of Typing Commands:** You get clickable menus (`ask_question`) when choosing your language, approving a plan (`/approve`), switching or compacting a long chat (`/handoff` vs. `/compact`), and choosing from recommended next commands.
 - **Always Plans, Reviews Commands, Backs Up, Protects & Rolls Back Safely:** On receiving any command, the assistant suggests better approaches if available and alerts you if a request would cause redundancy, conflicts, or lower efficiency. Before touching important files, it explains the plan in simple terms, asks for your click-to-approve, and saves a **Backup copy** first (kept up to **30 days** automatically). Built-in safety hooks also block accidental Git branch creation, destructive Git resets, and automatic deletion of your `artifacts/` reference notes, while `rollback`, `prune`, and `inspect` commands let you preview and recover cleanly.
 - **Strict Reuse-First, Anti-Reward Hacking & >3 Failures Escalation:** The assistant will not add new code or functions unless strictly necessary (adapting or consolidating existing code instead, and notifying you to recommend removing any redundant code detected). It is strictly prohibited from bypassing issues or removing failing tests/conditions to fake completion ("reward hacking"), and stops to collaborate with you if a task fails `3` consecutive times.
-- **A Small, Organized 4-Role AI Team:**
-  - `@lead` — **Project Manager:** listens to you, makes plans, asks for approval, and summarizes results.
-  - `@builder` — **Maker:** makes the exact edits you approved after saving a backup.
-  - `@verifier` — **Quality Checker (Read-Only):** runs real tests and checks the changes without editing your files.
-  - `@researcher` — **Helper (Read-Only):** searches files and documentation quickly at low cost.
-- **Smart 3-Tier Scaling, Auto Checkpoint & `> 450K` Handoff with Conversation ID:** Simple fixes happen in one step (`Tier 0`), normal `1–10` file tasks use one helper (`Tier 1`), and big `>= 11` file or multi-stream tasks automatically split across a team (`Tier 2` Auto-Swarm using **2 Pools**: `Claude and GPT Models` to `0%` first → `Gemini Models` fallback) while protecting unsaved local changes. **Auto Checkpoint** saves a Rolling `15` progress snapshot after every turn (`.agents/ck/context.json` + `CONTEXT.md`) for instant $O(1)$ recovery in new chats, and when **Context Memory exceeds `450K`** (or `10–12` turns), a clickable menu prompts **`/handoff`** (including the exact **`Source Conversation ID`** so the next chat reads only the relevant prior chat transcript) or native `/compact` (type `/compact` and press `Enter`).
+- **A Lean, Organized 5-Role AI Team (Tailored to Your Task Profile):**
+  - `@lead` — **Orchestrator / Lead:** screens tasks, runs the Setup Wizard, asks for approval, and summarizes results.
+  - `@researcher` — **Explorer (Read-Only):** searches files, docs, trends, or raw data cheaply and returns concise facts.
+  - `@planner` — **Strategy & Workflow Designer:** breaks requirements into step-by-step Input/Output checklists and blueprints; guides `/grill-me` (step-by-step requirement interview) or `/plan` (when you already have a rough plan).
+  - `@builder` — **Maker:** produces approved code, scripts/prompts, or Python-verified reports cleanly after saving a backup.
+  - `@verifier` — **Quality Checker (Read-Only):** runs real tests, continuity checks, or independent Python fact-checks without editing your files.
+- **Smart 3-Tier Scaling (`auto-boost` + `auto-learn` + Tier 2 `Claude` → `Gemini Helium`/`Neon` Swarm), Auto Checkpoint & `> 450K` Handoff:** Simple fixes happen in one step (`Tier 0`). Normal `1–10` file tasks use `Tier 1` — and when encountering **complex problems or persistent bugs**, the assistant suggests/activates the **`auto-boost`** skill (2-angle parallel investigation + main-chat deep synthesis + bounded 3-round Build/Verify loop), reserving native **`/boost`** recommendation for when a task remains unresolved after `3` attempts. When fixing recurring errors or modifying rules, it suggests **`auto-learn`** (proposing Rule/Skill updates for `/approve` instead of native `/learn`). Big `>= 11` file or multi-stream tasks split across `Tier 2` Auto-Swarm (**2 Pools**: `Claude Models` to `0%` first → `Gemini Models` using `Gemini Neon` + `Gemini Helium` tailored per role) while protecting unsaved local changes. **Auto Checkpoint** saves a Rolling `15` progress snapshot after every turn (preserving your language, profile, and `.diff` choice), and when **Context Memory exceeds `450K`** (or `10–12` turns), a clickable menu prompts **`/handoff`** (with **`Source Conversation ID`**) or native `/compact` (type `/compact` + `Enter`).
 - **Works With or Without Git, Zero Extra Installs:** Built-in safety checks, backups, change summaries (`.diff`), and reminder checks for `3–7` day unresolved bugs run on standard Python `3.10+` with **zero extra libraries** to install.
 
 ### What Do You Want to Do? (Quick Cheat Sheet)
@@ -33,10 +34,11 @@ Even if you are **not a programmer**, you can drop these files into any project 
 | What you want | Command to type (or click when offered) | What happens |
 |---|---|---|
 | Build or change something safely | `/vibe <describe your goal>` | Plans first → asks you to click Approve → backs up → builds → tests |
-| See a plan only (do not edit files yet) | `/design <topic>` | Creates a clear blueprint and options without changing code |
+| See a plan only (do not edit files yet) | `/design <topic>` or `@planner` | Creates a clear blueprint (`U-IDs`) without changing code; use `/grill-me` (break down fuzzy goals) or `/plan` (rough plan ready) |
 | Ask for a simple, no-jargon answer | `/concept <question>` | Explains only the key ideas in `3–5` plain bullets (default for Q&A) |
 | See full technical details | `/more-detail` | Shows exact files, line numbers, and full command outputs |
-| Something broke — find the real cause | `/debug <problem>` | Investigates step-by-step instead of guessing |
+| Tackle complex problems or persistent bugs | `/auto-boost` *(or native `/boost` after 3 failed tries)* | Runs 2-angle parallel investigation + main-chat synthesis + max 3-round Build/Verify loop; recommends `/boost` if unresolved after 3 tries |
+| Save recurring bug fixes or rule changes permanently | `/auto-learn` | Analyzes Rule vs. Skill, checks existing files to avoid duplicates, and proposes updates for `/approve` |
 | Chat is getting long — start a fresh window | `/handoff` *(clickable menu)* | Creates a handover note + ready-to-paste prompt for a brand-new chat |
 | Chat is getting long — stay in this window | `/compact` *(type & press `Enter`)* | Compresses old messages in Antigravity so you can keep going here |
 | Undo recent changes or clean backups >30d | `workflow_ops.py rollback` / `prune` | Safe preview first (`dry-run`); add `--apply` to restore (`SHA-256`) or prune old backups |
@@ -66,7 +68,7 @@ Open a terminal inside **your project's main folder** and run one line:
   curl -fsSL https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python3
   ```
 - **Next steps after terminal install:**
-  1. Choose your language: `python .agents/scripts/workflow_ops.py set-language --lang "English"` *(or click the welcome menu in Antigravity)*
+  1. Run initial setup: `python .agents/scripts/workflow_ops.py setup --lang "English" --profile coding --save-diff on` *(or click the Day-1 wizard in Antigravity: `coding` | `visual-video` | `docs-data` | `all-in-one`)*
   2. View your `30` guided blanks: `python .agents/scripts/workflow_ops.py check-placeholders`
   3. Verify health (`0` errors): `python .agents/scripts/workflow_ops.py inspect --mode quick`
 
@@ -81,6 +83,7 @@ Open a terminal inside **your project's main folder** and run one line:
 |---|---|---|
 | [MANUAL_EN.md](./MANUAL_EN.md) | **English** | Beginner-friendly complete guide: plain-English glossary, all features, every command, and step-by-step setup |
 | [MANUAL_TH.md](./MANUAL_TH.md) | **Thai** | คู่มือฉบับภาษาไทยอ่านง่าย: คำศัพท์พื้นฐาน, ความสามารถทั้งหมด, คำสั่งทุกตัว, และวิธีเริ่มต้นทีละขั้น |
+| [CHANGELOG.md](./CHANGELOG.md) | **English & Thai** | Complete release history and notable changes in both English and Thai |
 | [AGENTS.md](./AGENTS.md) | English | Master rulebook loaded automatically by Antigravity |
 | [.agents/rules/rules.md](./.agents/rules/rules.md) | English | Task-based rule index (safety, tooling, approvals, onboarding) |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | English & Thai | How to contribute improvements and run verification before a Pull Request |
@@ -90,6 +93,7 @@ Open a terminal inside **your project's main folder** and run one line:
 ```text
 Antigravity-Agent-Workflow-with-Auto-Swarm/
 ├── README.md                              # Plain-language overview & quick start (English & Thai)
+├── CHANGELOG.md                           # Bilingual release history & notable changes (English & Thai)
 ├── MANUAL_EN.md                           # Complete beginner-friendly manual (English)
 ├── MANUAL_TH.md                           # Complete beginner-friendly manual (Thai)
 ├── AGENTS.md                              # Master rulebook loaded automatically (<= 24 KB)
@@ -109,24 +113,27 @@ Antigravity-Agent-Workflow-with-Auto-Swarm/
 │   │   ├── coding-and-safety.md           # Critical files, clean code notes, 30d backup & SHA-256 rollback
 │   │   ├── commands-and-tools.md          # Hook guards, rollback/prune/inspect CLI, artifacts retention & tools
 │   │   └── agents-and-handoff.md          # First-time language setup, clickable menus, /handoff, 3-7d bug reminders
-│   ├── agents/                            # 4-role AI team (10-element schema)
-│   │   ├── lead.md                        # Project manager: plans, clickable approvals, summaries
-│   │   ├── builder.md                     # Maker: backs up and edits approved files cleanly
-│   │   ├── verifier.md                    # Quality checker (Read-Only): runs tests & inspects changes
-│   │   └── researcher.md                  # Explorer (Read-Only): searches code & web docs cheaply
-│   ├── skills/                            # 4 on-demand playbooks (loaded only when needed)
+│   ├── agents/                            # 5-role AI team (10-element schema; tailored per task profile)
+│   │   ├── lead.md                        # Orchestrator: setup wizard, dynamic routing, clickable /approve, summaries
+│   │   ├── researcher.md                  # Explorer (Read-Only): searches code, docs, trends, or raw data cheaply
+│   │   ├── planner.md                     # Strategist: checklists, blueprints (U-IDs), /grill-me & /plan guidance
+│   │   ├── builder.md                     # Maker: backs up and produces approved code, prompts, or verified reports
+│   │   └── verifier.md                    # Quality checker (Read-Only): tests, continuity checks, or Python fact-checks
+│   ├── skills/                            # 6 on-demand playbooks (tailored automatically by setup --profile)
 │   │   ├── project-tasks/SKILL.md         # Your project's goals, tasks & pass criteria
 │   │   ├── plan-and-build/SKILL.md        # /vibe, /design, /approve, /code, /simplify, /finalize
-│   │   ├── verify-and-debug/SKILL.md      # /test, /debug, /audit, safety breaker, /compound
-│   │   └── workflow-ops/SKILL.md          # Fast startup memory, 15 checkpoints, /handoff, rollback/prune/inspect
-│   ├── hooks.json                         # Automatic safety hooks (startup, pre-edit/cmd, post-edit, opt-in stop)
+│   │   ├── verify-and-debug/SKILL.md      # /test, /debug, /audit, safety breaker (recommend /boost > 3 tries)
+│   │   ├── auto-boost/SKILL.md            # Replaces routine /boost: 3-stage parallel investigation + 3-round loop
+│   │   ├── auto-learn/SKILL.md            # Replaces /learn: recurring error & rule-change proposals for /approve
+│   │   └── workflow-ops/SKILL.md          # Fast startup memory, 15 checkpoints, /handoff, setup/rollback/prune/inspect
+│   ├── hooks.json                         # Automatic safety hooks (startup wizard, pre-edit/cmd, post-edit, opt-in stop)
 │   ├── scripts/                           # Zero-dependency Python 3.10+ helper scripts
-│   │   ├── workflow_hooks.py              # Startup checks + PreToolUse guards (backup, Git safety, protect artifacts/)
-│   │   ├── workflow_ops.py                # set-language, backup, diff, rollback, prune, inspect, log-turn, handoff, check-placeholders
-│   │   ├── verify_workflow.py             # Automated health checker for all workflow files
+│   │   ├── workflow_hooks.py              # Startup wizard + PreToolUse guards (backup, Git safety, protect artifacts/)
+│   │   ├── workflow_ops.py                # setup, set-language, backup, diff, rollback, prune, inspect, log-turn, handoff, check-placeholders
+│   │   ├── verify_workflow.py             # Automated health checker for all workflow files & profiles
 │   │   └── test_workflow_ops_and_hooks.py # Built-in self-test suite
 │   ├── workflows/                         # Optional parallel multi-file analysis script (run_workflow)
-│   ├── templates/                         # Optional MCP server example (use native /schedule or /automation for jobs)
+│   ├── templates/                         # MCP server example + 4 domain profiles (coding, visual-video, docs-data, all-in-one)
 │   └── ck/                                # Rolling 15 memory snapshots (context.json, CONTEXT.md, history/)
 └── artifacts/                             # User-managed reference records (never auto-deleted: Conversations, blueprints, diffs, reviews, comments, tools)
 ```
@@ -166,16 +173,17 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 
 ### สิ่งที่ระบบนี้ช่วยคุณได้ทันที
 
-- **เลือกภาษาตั้งแต่เปิดใช้งานครั้งแรก (ไม่ต้องแก้ไฟล์เอง):** เมื่อเปิดแชตครั้งแรก AI จะเด้งเมนูคลิกให้เลือกภาษาที่อยากใช้คุยและบันทึกเอกสาร (เช่น ภาษาไทย, English, ญี่ปุ่น, จีน หรือภาษาอื่น) โดยคงกติกาเบื้องหลังเป็นอังกฤษเพื่อประหยัดความจำ AI แต่คุยกับคุณด้วยภาษาธรรมดาที่อ่านเข้าใจง่าย
+- **ตั้งค่าเริ่มต้นครบจบในเมนูเดียว (ภาษา, สายงาน 4 แบบ & ตัวเลือก `.diff`):** เมื่อเปิดแชตครั้งแรก AI จะเด้งเมนูคลิก 1 ชุดให้เลือก: (1) ภาษาที่อยากใช้คุยและบันทึกเอกสาร, (2) **สายงานเวิร์กโฟลว์ตามลักษณะงาน** (`1. Coding` | `2. Visual & Video` | `3. Docs & Data Analysis` | `4. All-in-one` — ปรับทีมเอเจนต์ สิทธิ์เครื่องมือ และสกิลให้ตรงสายงานอัตโนมัติ), และ (3) **ตัวเลือกบันทึกเอกสาร `.diff`** ว่าจะให้เซฟไฟล์สรุปการแก้โค้ดลง `artifacts/diffs/` หรือข้ามไปเลย โดยคงกติกาเบื้องหลังเป็นอังกฤษเพื่อประหยัดความจำ AI แต่คุยกับคุณด้วยภาษาธรรมดาที่อ่านเข้าใจง่าย
 - **คลิกเลือกได้ ไม่ต้องนั่งจำหรือพิมพ์คำสั่งเอง:** มีเมนูคลิกให้เลือก (`ask_question`) ครบทั้งตอนเลือกภาษาครั้งแรก, ตอนอนุมัติแผน (`/approve`), ตอนแชตยาวแล้วต้องเลือกระหว่าง `/handoff` กับ `/compact`, และตอนที่ AI แนะนำคำสั่งอื่นๆ ที่เหมาะกับงาน
 - **วางแผนก่อน คัดกรองคำสั่ง สำรองไฟล์ ป้องกันคำสั่งอันตราย และย้อนกลับได้จริง:** ตั้งแต่รับคำสั่ง AI จะช่วยเสนอวิธีที่ดีกว่าหากมี และแจ้งเตือนทันทีหากคำสั่งจะก่อความซ้ำซ้อน ขัดแย้ง หรือลดประสิทธิภาพการทำงาน ก่อนแตะไฟล์สำคัญจะอธิบายแผนแบบเข้าใจง่าย ให้คุณคลิกอนุมัติ และเซฟไฟล์สำรอง (`Backup`) อัตโนมัติ (เก็บย้อนหลังสูงสุด **30 วัน**) พร้อมฮุคบล็อกการสร้าง Git Branch โดยพลการ, คำสั่ง Git ล้างงานถาวร และคำสั่งลบไฟล์ใน `artifacts/` อัตโนมัติ รวมถึงมีคำสั่ง `rollback`, `prune`, และ `inspect` ให้ตรวจและกู้คืนงานได้ครบวงจร
 - **เน้นใช้ของเดิมก่อน ห้าม Reward Hacking และหยุดปรึกษาเมื่อพลาดครบ 3 รอบ:** AI จะไม่สร้างโค้ดหรือฟังก์ชันใหม่เว้นแต่จำเป็นจริง (ปรับหรือยุบรวมของเดิมมาใช้ซ้ำแทน และแจ้งแนะนำให้ลบทิ้งหากพบโค้ดซ้ำซ้อน/ไม่จำเป็น) ห้ามเลี่ยงปัญหาหรือลบเงื่อนไขเทสต์เพื่อบังคับให้ดูเหมือนเสร็จสมบูรณ์โดยเด็ดขาด และหากงานล้มเหลวครบ `3` รอบจะหยุดทันทีเพื่อร่วมกันหาทางออกกับคุณ
-- **แบ่งทีม AI กะทัดรัด `4` ตำแหน่งชัดเจน:**
-  - `@lead` — **หัวหน้างาน:** รับโจทย์ วางแผน เสนอเมนูให้อนุมัติ และสรุปผลการทำงาน
-  - `@builder` — **ช่างลงมือทำ:** สำรองไฟล์และแก้ไขเฉพาะส่วนที่คุณอนุมัติแล้วเท่านั้น
-  - `@verifier` — **ผู้ตรวจงาน (อ่านอย่างเดียว):** รันการทดสอบจริงและตรวจเช็กความเรียบร้อยโดยไม่แอบแก้ไฟล์เอง
-  - `@researcher` — **ผู้ช่วยค้นหา (อ่านอย่างเดียว):** ช่วยค้นไฟล์และหาข้อมูลอย่างรวดเร็วและประหยัดโควตา
-- **ปรับขนาดทีม 3 ระดับ, Auto Checkpoint และแจ้งเตือน `/handoff` เมื่อเกิน `450K` พร้อม Conversation ID:** งานเล็กแก้จบในแชตเดียว (`Tier 0`), งานทั่วไป `1–10` ไฟล์ใช้ผู้ช่วยเดี่ยว (`Tier 1`), งานใหญ่ `>= 11` ไฟล์หรือแยกหลายสายงานค่อยกระจายให้ทีมทำพร้อมกัน (`Tier 2` Auto-Swarm บน **2 พูล**: `Claude and GPT Models` จนหมด `0%` → `Gemini Models` สำรอง) โดยไม่ทำให้งานที่ยังไม่เซฟในเครื่องหาย ระบบ **Auto Checkpoint** จะเซฟจุดคืบหน้าหมุนเวียน `15` ก้าวล่าสุดให้อัตโนมัติทุกเทิร์น (`.agents/ck/context.json` + `CONTEXT.md`) เพื่อฟื้นความจำทันทีในแชตใหม่ และเมื่อ **Context Memory เกิน `450K`** (หรือ `10–12` รอบ) ระบบจะเปิดเมนูคลิกชวนทำ **`/handoff`** (แนบ **`Source Conversation ID`** ให้แชตใหม่ดึงบริบทเฉพาะแชตต้นทางโดยไม่ต้องไล่ค้นแชตอื่น) หรือพิมพ์ `/compact` แล้วกด `Enter` ในหน้าต่างเดิม
+- **แบ่งทีม AI กะทัดรัด `5` ตำแหน่งชัดเจน (ปรับบทบาทตามสายงานอัตโนมัติ):**
+  - `@lead` — **หัวหน้างาน (Orchestrator):** รับโจทย์ พาตั้งค่าเริ่มต้น เสนอเมนูให้อนุมัติ และสรุปผลการทำงาน
+  - `@researcher` — **ผู้ช่วยค้นหา (อ่านอย่างเดียว):** ค้นหาไฟล์ เอกสาร เทรนด์ หรือข้อมูลดิบอย่างรวดเร็วและประหยัดโควตา
+  - `@planner` — **นักวางกลยุทธ์และออกแบบเวิร์กโฟลว์:** แตกโจทย์เป็นเช็กลิสต์ Input/Output และพิมพ์เขียว พร้อมแนะนำ `/grill-me` (สัมภาษณ์แยกความต้องการทีละขั้น) หรือ `/plan` (เมื่อมีแผนคร่าวๆ แล้ว)
+  - `@builder` — **ช่างลงมือทำ:** สำรองไฟล์และสร้างโค้ด สคริปต์/Prompt หรือรายงานที่คำนวณด้วย Python ตามแผนที่อนุมัติ
+  - `@verifier` — **ผู้ตรวจงาน (อ่านอย่างเดียว):** รันเทสต์จริง ตรวจความต่อเนื่องของงานภาพ/วิดีโอ หรือทวนตัวเลขด้วย Python โดยไม่แอบแก้ไฟล์เอง
+- **ปรับขนาดทีม 3 ระดับ (`auto-boost` + `auto-learn` + Tier 2 `Claude` → `Gemini Helium`/`Neon`), Auto Checkpoint & `> 450K` Handoff:** งานเล็กแก้จบในแชตเดียว (`Tier 0`), งานทั่วไป `1–10` ไฟล์ใช้ `Tier 1` โดยเมื่อเจอ **โจทย์ซับซ้อนหรือบั๊กแก้ไม่ตก** ระบบจะแนะนำ/เรียกใช้สกิล **`auto-boost`** (แยกสายสืบสวน 2 ทาง + ตัวหลักสังเคราะห์ + วนแก้/ตรวจสูงสุด `3` รอบ) แทนการพิมพ์ `/boost` และหากยังไม่ผ่านหลังลองครบ `3` รอบจึงแนะนำให้พิมพ์ **`/boost`** ตัวจริง เมื่อแก้บั๊กซ้ำหรือผู้ใช้สั่งแก้กฎจะแนะนำ **`auto-learn`** (ร่าง Proposal อัปเดตกฎ/สกิลรอ `/approve` แทน `/learn`) ส่วนงานใหญ่ `>= 11` ไฟล์หรือแยกหลายสายงานใช้ `Tier 2` Auto-Swarm (**2 พูล**: `Claude Models` จนหมด `0%` → `Gemini Models` ใช้ `Gemini Neon` + `Gemini Helium` ตามบทบาท) โดยไม่ทำให้งานค้างหาย ระบบ **Auto Checkpoint** เซฟจุดคืบหน้า `15` ก้าวล่าสุดพร้อมจำค่าภาษา/สายงาน/`.diff` ข้ามรอบ และเมื่อ **Context Memory เกิน `450K`** (หรือ `10–12` รอบ) จะเปิดเมนูคลิกชวนทำ **`/handoff`** (แนบ **`Source Conversation ID`**) หรือพิมพ์ `/compact` แล้วกด `Enter`
 - **ใช้ได้ทั้งแบบมี Git และไม่มี Git โดยไม่ต้องลงโปรแกรมเสริม:** ระบบสำรองไฟล์, สรุปจุดที่เปลี่ยน (`.diff`), ตัวตรวจความสมบูรณ์ และระบบเตือนบั๊กที่ค้างมา `3–7` วัน ทำงานด้วย Python `3.10+` มาตรฐาน ไม่ต้องติดตั้งไลบรารีเพิ่ม
 
 ### อยากทำอะไร → ใช้คำสั่งไหนดี? (ตารางลัดสำหรับมือใหม่)
@@ -183,10 +191,11 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 | สิ่งที่คุณอยากทำ | คำสั่งที่ใช้ (พิมพ์ หรือคลิกจากเมนูเมื่อระบบเสนอ) | สิ่งที่ระบบจะทำให้ |
 |---|---|---|
 | สั่งสร้างหรือปรับแก้ฟีเจอร์อย่างปลอดภัย | `/vibe <บอกเป้าหมายที่ต้องการ>` | วางแผน → ให้คลิกอนุมัติ → สำรองไฟล์ → ลงมือแก้ → ทดสอบจริง |
-| อยากเห็นแผนก่อน (ยังไม่ให้แก้ไฟล์) | `/design <หัวข้อ>` | ทำพิมพ์เขียวและเทียบทางเลือกให้ดูก่อน โดยยังไม่แตะไฟล์จริง |
+| อยากเห็นแผนก่อน (ยังไม่ให้แก้ไฟล์) | `/design <หัวข้อ>` หรือ `@planner` | ทำพิมพ์เขียว (`U-IDs`) โดยยังไม่แตะไฟล์; ใช้ `/grill-me` (แตกโจทย์ทีละขั้น) หรือ `/plan` (มีแผนคร่าวๆ แล้ว) |
 | อยากให้อธิบายแบบสั้นๆ เข้าใจง่าย | `/concept <คำถาม>` | ตอบเฉพาะหลักการ `3–5` ข้อ ภาษาธรรมดา งดโค้ด (เป็นค่าเริ่มต้นของแชต) |
 | อยากดูรายละเอียดเชิงลึกครบทุกไฟล์ | `/more-detail` | แสดงชื่อไฟล์ บรรทัด โค้ด และผลคำสั่งแบบละเอียด |
-| เจอปัญหา/บั๊ก อยากหาต้นตอจริง | `/debug <อาการที่พบ>` | ไล่สืบหาสาเหตุจริงเป็นขั้นเป็นตอน แทนการเดาสุ่ม |
+| เจอโจทย์ซับซ้อนหรือบั๊กแก้ไม่ตก | `/auto-boost` *(หรือ `/boost` หลังพลาด 3 รอบ)* | แยกสายสืบสวน 2 ทาง + ตัวหลักสังเคราะห์ + วนตรวจสูงสุด 3 รอบ (หากยังไม่ผ่านครบ 3 รอบจะแนะนำพิมพ์ `/boost`) |
+| บันทึกวิธีกันบั๊กซ้ำหรือคำสั่งปรับกฎถาวร | `/auto-learn` | วิเคราะห์ Rule vs Skill, เช็กไฟล์เดิมกันซ้ำ และร่าง Proposal รอคลิก `/approve` |
 | แชตเริ่มยาว อยากย้ายไปหน้าต่างใหม่สะอาดๆ | `/handoff` *(คลิกเลือกจากเมนูได้)* | สร้างสรุปส่งมอบงาน + ข้อความพร้อมวางในหน้าต่างแชตใหม่ทันที |
 | แชตเริ่มยาว แต่อยากทำต่อในหน้าต่างเดิม | `/compact` *(พิมพ์แล้วกด `Enter`)* | สั่งให้แอป Antigravity บีบอัดประวัติเก่าในหน้าต่างนี้ |
 | อยากย้อนไฟล์กลับ หรือล้าง Backup เก่าเกิน 30 วัน | `workflow_ops.py rollback` / `prune` | แสดงตัวอย่างก่อน (`dry-run`) แล้วค่อยใส่ `--apply` เพื่อกู้คืน (`SHA-256`) หรือล้าง Backup เก่า |
@@ -216,7 +225,7 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
   curl -fsSL https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python3
   ```
 - **ขั้นตอนถัดไปหลังติดตั้งผ่าน Terminal:**
-  1. เลือกภาษา: `python .agents/scripts/workflow_ops.py set-language --lang "Thai"` *(หรือคลิกเมนูต้อนรับใน Antigravity)*
+  1. ตั้งค่าเริ่มต้น: `python .agents/scripts/workflow_ops.py setup --lang "Thai" --profile coding --save-diff on` *(หรือคลิกเมนูต้อนรับใน Antigravity เลือก `coding` | `visual-video` | `docs-data` | `all-in-one`)*
   2. ดูช่องว่าง `30` ช่องที่ต้องเติม: `python .agents/scripts/workflow_ops.py check-placeholders`
   3. ตรวจสุขภาพรวม (`0` ข้อผิดพลาด): `python .agents/scripts/workflow_ops.py inspect --mode quick`
 

@@ -133,8 +133,9 @@ def install_from_zip_bytes(
                 return proc.returncode
 
     print(
-        "[Next Step] Open this folder in Antigravity to choose your chat language, "
-        "or run: python .agents/scripts/workflow_ops.py set-language --lang \"English\""
+        "[Next Step] Open this folder in Antigravity for the interactive Initial Setup Wizard "
+        "(language, task profile: coding|visual-video|docs-data|all-in-one, optional .diff saving), or run: "
+        "python .agents/scripts/workflow_ops.py setup --lang \"English\" --profile coding --save-diff on"
     )
     return 0
 

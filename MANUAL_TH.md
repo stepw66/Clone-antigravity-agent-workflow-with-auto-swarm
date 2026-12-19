@@ -35,12 +35,12 @@
 
 | ชั้นระบบ | ไฟล์ / โฟลเดอร์ | หน้าที่แบบเข้าใจง่าย |
 |---|---|---|
-| **1. กฎหลักประจำบ้าน** | [AGENTS.md](./AGENTS.md) | กติกาหลักที่แอปโหลดเสมอ ($\le 24\text{ KB}$): การเลือกภาษา, คำสั่งหลัก, ข้อห้ามเด็ดขาด, ทีม AI 4 ตำแหน่ง, และแนวทางปฏิบัติ `0–12` |
+| **1. กฎหลักประจำบ้าน** | [AGENTS.md](./AGENTS.md) | กติกาหลักที่แอปโหลดเสมอ ($\le 24\text{ KB}$): ตัวช่วยตั้งค่าเริ่มต้น, คำสั่งหลัก, ข้อห้ามเด็ดขาด, ทีม AI 5 ตำแหน่ง, และแนวทางปฏิบัติ `0–12` |
 | **2. กฎแยกตามประเภทงาน (`4` ไฟล์)** | [.agents/rules/rules.md](./.agents/rules/rules.md) | สารบัญนำทางให้ AI อ่านเฉพาะกฎที่ตรงกับงานตรงหน้า (`coding-and-safety.md`, `commands-and-tools.md`, `agents-and-handoff.md`) |
-| **3. ทีม AI เฉพาะทาง (`4` บทบาท)** | `.agents/agents/*.md` | แยกหน้าที่ชัด (`@lead`, `@builder`, `@verifier`, `@researcher`) ระหว่างวางแผน, ลงมือแก้, ตรวจ/เทสต์แบบอ่านอย่างเดียว, และค้นหาข้อมูล |
-| **4. คู่มือขั้นตอนตามงาน (`4` สกิล)** | `.agents/skills/*/SKILL.md` | คู่มือสั้นๆ ($\le 300$ บรรทัด) โหลดเฉพาะตอนเรียกใช้เพื่อประหยัดความจำแชต |
-| **5. ยามอัตโนมัติและคำสั่งช่วยงาน** | [.agents/hooks.json](./.agents/hooks.json), `.agents/scripts/*.py` | สคริปต์ Python `3.10+` มาตรฐาน (ไม่ต้องลงไลบรารีเพิ่ม) คอยเช็กภาษาครั้งแรก, บล็อกการแก้ไฟล์หากยังไม่ Backup, ตรวจสุขภาพระบบ, สร้าง Diff และทดสอบตัวเอง |
-| **6. คลังบันทึกและส่วนเสริม** | `.agents/ck/`, `artifacts/`, `backup/`, `.agents/workflows/`, `.agents/templates/` | จุดเซฟ 15 ก้าว, ประวัติการคุย/พิมพ์เขียว/Diff, แบ็กอัป, และเทมเพลตเสริมสำหรับงานขนานและ MCP *(งานตั้งเวลาใช้คำสั่งระบบ `/schedule` หรือ `/automation` ของแอปโดยตรง)* |
+| **3. ทีม AI เฉพาะทาง (`5` บทบาท)** | `.agents/agents/*.md` | แยกหน้าที่ชัด (`@lead`, `@researcher`, `@planner`, `@builder`, `@verifier`) ปรับตามสายงานอัตโนมัติ (`coding`, `visual-video`, `docs-data`, `all-in-one`) |
+| **4. คู่มือขั้นตอนตามงาน (`6` สกิล)** | `.agents/skills/*/SKILL.md` | คู่มือสั้นๆ ($\le 300$ บรรทัด: `project-tasks`, `plan-and-build`, `verify-and-debug`, `auto-boost`, `auto-learn`, `workflow-ops`) โหลดเฉพาะตอนเรียกใช้และปรับตามสายงาน |
+| **5. ยามอัตโนมัติและคำสั่งช่วยงาน** | [.agents/hooks.json](./.agents/hooks.json), `.agents/scripts/*.py` | สคริปต์ Python `3.10+` มาตรฐาน (ไม่ต้องลงไลบรารีเพิ่ม) คอยเปิดเมนูตั้งค่าครั้งแรก, บล็อกการแก้ไฟล์หากยังไม่ Backup, คุมตัวเลือก `save_diff`, ตรวจสุขภาพระบบ และทดสอบตัวเอง |
+| **6. คลังบันทึกและโปรไฟล์สายงาน** | `.agents/ck/`, `artifacts/`, `backup/`, `.agents/workflows/`, `.agents/templates/` | จุดเซฟ 15 ก้าว, ประวัติ/พิมพ์เขียว/Diff, แบ็กอัป, เทมเพลต 4 สายงาน (`profiles/*.json`), สคริปต์งานขนาน และเทมเพลต MCP |
 
 ### แยกสิ่งที่ระบบบังคับอัตโนมัติ เทียบกับกฎที่ AI ทำตาม (ความโปร่งใส 100%)
 
@@ -59,21 +59,21 @@
 
 ## 2. ความสามารถทั้งหมด (พร้อมเมนูคลิกช่วยเลือก)
 
-1. **เลือกภาษาตั้งแต่ครั้งแรก + ตอบด้วยภาษาเข้าใจง่าย:** เปิดแชตครั้งแรกขณะที่ `{{CHAT_AND_ARTIFACTS_LANGUAGE}}` ยังว่าง ระบบจะเด้งเมนูคลิกให้เลือกภาษา แล้วสั่ง `workflow_ops.py set-language --lang "<Language>"` (พร้อมสำรองไฟล์ให้อัตโนมัติ) โดยเก็บกติกาเบื้องหลังเป็นอังกฤษเพื่อประหยัดความจำ AI และคุยกับคุณด้วยภาษาธรรมดาที่คนไม่เขียนโค้ดก็เข้าใจได้
+1. **เมนูตั้งค่าเริ่มต้นครบจบในครั้งเดียว (ภาษา, สายงาน 4 แบบ & ตัวเลือก `.diff`):** เปิดแชตครั้งแรกขณะที่ `{{CHAT_AND_ARTIFACTS_LANGUAGE}}` ยังว่าง ระบบจะเด้ง **เมนูคลิก 1 ชุด (`ask_question`)** ให้เลือก: (ก) ภาษาที่อยากใช้คุยและบันทึกเอกสาร, (ข) **สายงานเวิร์กโฟลว์ตามลักษณะงาน** (`1. Coding` | `2. Visual & Video` | `3. Docs & Data Analysis` | `4. All-in-one` — ปรับ `5` เอเจนต์ สิทธิ์เครื่องมือ และสกิลจาก `.agents/templates/profiles/` ให้ตรงสายงาน), และ (ค) **ตัวเลือกบันทึกเอกสาร `.diff`** (`ใช่` / `ไม่` — บันทึกเป็น `save_diff` ใน `.agents/ck/context.json` และให้ `workflow_ops.py diff` เคารพจริงในโค้ด) แล้วสั่ง `workflow_ops.py setup --lang "<Language>" --profile <coding|visual-video|docs-data|all-in-one> --save-diff <on|off>` ในคำสั่งเดียว (พร้อมสำรองไฟล์อัตโนมัติ)
 2. **เมนูคลิกช่วยเลือกครบทุกจังหวะสำคัญ (`ask_question`):** ไม่ต้องท่องจำคำสั่ง เพราะ AI จะแสดงเมนูคลิกให้เลือกใน `4` สถานการณ์หลัก:
-   - **ตอนเลือกภาษาใช้งานครั้งแรก**
+   - **ตอนตั้งค่าเริ่มต้นครั้งแรก** (ภาษา + สายงาน 4 แบบ + ตัวเลือก `.diff`)
    - **ตอนขออนุมัติแผน (`/approve`) และตอนเลือกทางเลือก (`Option A` / `Option B`)**
-   - **ตอนแชตเริ่มยาว (`10–12` รอบ):** เลือกได้ระหว่าง **`/handoff`** (สร้างแพ็กเกจย้ายไปหน้าต่างใหม่ทันที), **`/compact`** (ย่อประวัติเพื่อคุยต่อหน้าต่างเดิม), หรือทำต่อยังไม่บีบอัด
-   - **ตอน AI แนะนำคำสั่งอื่นๆ ที่เหมาะกับงาน** (เช่น `/vibe`, `/design`, `/test`, `/debug`, `/more-detail` หรือคำสั่งระบบอย่าง `/plan`, `/grill-me`) โดยบอกชัดว่าคำสั่งไหนคลิกแล้วรันต่อให้ทันที และคำสั่งไหนต้องพิมพ์ลงช่องแชตเอง
+   - **ตอนแชตเริ่มยาว (`> 450K` / `10–12` รอบ):** เลือกได้ระหว่าง **`/handoff`** (สร้างแพ็กเกจย้ายไปหน้าต่างใหม่ทันที), **`/compact`** (ย่อประวัติเพื่อคุยต่อหน้าต่างเดิม), หรือทำต่อยังไม่บีบอัด
+   - **ตอน AI แนะนำคำสั่งอื่นๆ ที่เหมาะกับงาน** (เช่น `/vibe`, `/design`, `/test`, `/debug`, `/auto-boost`, `/auto-learn`, `/more-detail` หรือคำสั่งระบบอย่าง `/plan`, `/grill-me`, และ `/boost` เมื่อแก้ไม่ผ่านครบ `3` รอบ) โดยบอกชัดว่าคำสั่ง/สกิลไหนคลิกแล้วรันต่อให้ทันที และคำสั่งไหนต้องพิมพ์ลงช่องแชตเอง
 3. **ตอบสั้นกระชับเป็นค่าเริ่มต้น ขยายละเอียดเฉพาะตอนจำเป็น:** คำถามทั่วไปจะได้คำตอบภาษาเข้าใจง่าย `3–5` ข้อ (`no-code / no-detail`) ไม่มีโค้ดรกตา และจะขยายรายละเอียดอัตโนมัติตอนวางแผน, แก้ไขไฟล์, หรือเมื่อสั่ง `/more-detail` พร้อมสรุปฟันธง **Action Recommendation Verdict** (ควรทำหรือไม่พร้อมเหตุผล) เฉพาะงานวิเคราะห์/ทดสอบก่อนตัดสินใจ
 4. **ดูแลความจำแชตไม่ให้ล้น (`> 450K` `/handoff` พร้อม Conversation ID + Auto Checkpoint + `/compact`):**
    - **การทำงานของ Auto Checkpoint:** ทุกครั้งที่จบงานในแต่ละรอบ `workflow_ops.py log-turn` จะบันทึกจุดเซฟความคืบหน้าขนาดกะทัดรัด (`active_objective`, `status`, `touched_files`, `key_decisions`, `pending_next_steps`, และ `source_conversation_id`) ด้วยเวลา UTC ระดับไมโครวินาทีลงใน **คลังหมุนเวียน `15` ก้าวล่าสุด (Rolling 15 FIFO)** ที่ `.agents/ck/history/`, อัปเดตตัวชี้ล่าสุด `.agents/ck/context.json` ($t_0$), และสร้างตารางอ่านง่าย `.agents/ck/CONTEXT.md` เมื่อเปิดแชตใหม่ ฮุค `SessionStart` จะโหลด `$t_0` มาฟื้นความจำแบบ $O(1)$ ทันที (~250 tokens) โดยไม่เก็บรหัสผ่าน/คีย์ลับ และไม่ถือเป็น `/approve`
    - **แจ้งเตือนเริ่ม `/handoff` เมื่อ Context Memory เกิน `450K` พร้อมรหัสแชตต้นทาง (Conversation ID):** โหลดสกิลเฉพาะตอนจำเป็น อ่านไฟล์ใหญ่ทีละช่วง ($\le 300$ บรรทัด) และเมื่อ **Context Memory เกิน `450K`** (หรือถึง `10–12` รอบ / `~35` calls / `<CONTEXT_SUMMARY>`) ระบบจะเปิดเมนูคลิกชวนเริ่ม **`/handoff`** (สร้าง `.agents/ck/HANDOFF.md` + `artifacts/handoffs/` + ข้อความพร้อมวางที่แนบ **`Source Conversation ID`** เพื่อให้ AI ในหน้าต่างใหม่เปิดดูบริบทเฉพาะแชตต้นทางได้ตรงจุดโดยไม่ต้องไล่ค้นแชตอื่นที่เกะกะ พร้อมให้ `SessionStart` รับช่วงต่ออัตโนมัติ) หรือเลือกใช้คำสั่งระบบ `/compact` (พิมพ์ `/compact` แล้วกด `Enter`) เพื่อย่อประวัติในหน้าต่างเดิม
-5. **ปรับขนาดทีมอัตโนมัติ 3 ระดับ + Auto-Swarm 2 พูลที่ปลอดภัย:**
+5. **ปรับขนาดทีมอัตโนมัติ 3 ระดับ (`auto-boost` + `auto-learn`) + Auto-Swarm 2 พูลที่ปลอดภัย:**
    - **Tier 0 ในแชตเดียว:** งานแก้เล็กๆ 1–2 บรรทัด หรือถามตอบสั้น ($\le 3$ reads) บนโมเดลหน้าต่างแชตหลัก (แนะนำ Effort `High` เป็นค่าเริ่มต้น และสลับ `Extra High` ชั่วคราวเฉพาะงานวิเคราะห์หนัก)
-   - **Tier 1 ผู้ช่วยเดี่ยว (`invoke_subagent`):** งานเฉพาะทาง (`@researcher`, `@builder`, `@verifier`) หรือแก้ **`1–10` ไฟล์**
-   - **Tier 2 ทีมช่วยกันทำ (`swarm` / `run_workflow`):** งานแก้ **`>= 11` ไฟล์** (ไม่นับ `artifacts/`/`.agents/ck/`) หรือแยก **`>= 2` สายงานอิสระชัดเจน** จะเรียก `swarm` ตามที่กำหนดใน `plan-and-build/SKILL.md` บน **2 พูลโมเดล** (ใช้ **`Claude and GPT Models`** จนหมด `0%` ก่อน → สลับไป **`Gemini Models`** โดยเลือก `gemini-pro-orchestrator-neon` และ `gemini-4-neon-*` ก่อน และหยุด Auto-Swarm หากพูลสำรองเหลือต่ำกว่า `20%`; **ตัดพูล Argon ออกแล้ว**) หากในเครื่องมีไฟล์แก้ค้างที่ยังไม่ Commit จะใช้ `workspace:"inherit"` คู่กับการแบ่งไฟล์ไม่ซ้อนทับเพื่อกันงานค้างหาย และห้ามแก้โค้ดก่อน `/approve` เด็ดขาด
-6. **โค้ดสะอาด ห้าม Reward Hacking จัดเก็บปลอดภัย และเรียนรู้ถาวร:** สำรองไฟล์ (ลบของเก่าเกิน `30` วันอัตโนมัติ) + คำสั่ง `rollback` ตรวจ `SHA-256` + สร้าง `.diff` ได้แม้ไม่มี Git + คำสั่ง `inspect` ตรวจครบชุด; เอกสารใน `artifacts/` เป็นคลังอ้างอิงที่ผู้ใช้จัดการเอง (**ห้ามลบอัตโนมัติ** ป้องกันด้วยฮุค `PreToolUse` — หากพบเอกสารขัดแย้งกับระบบปัจจุบัน AI จะแจ้งเตือนพร้อมคำแนะนำ); สคริปต์ชั่วคราวใช้แล้วทิ้งให้เก็บในโฟลเดอร์ `scratch/` ประจำแชตของ Antigravity (ไม่เขียนลง `artifacts/scratch/` ในโปรเจกต์) ส่วนเครื่องมือใช้ซ้ำเก็บใน `artifacts/tools/`; **คัดกรองคำสั่งตั้งแต่รับเรื่อง** (เสนอวิธีที่ดีกว่าและแจ้งเตือนหากคำสั่งซ้ำซ้อน ขัดแย้ง หรือลดประสิทธิภาพ), **เน้นใช้ของเดิมก่อนสร้างใหม่ (Reuse-First / Consolidate)** พร้อมแจ้งแนะนำให้ลบทิ้งหากพบโค้ดซ้ำซ้อนหรือไม่จำเป็น, **ห้าม Reward Hacking โดยเด็ดขาด** (ห้ามเลี่ยงปัญหาหรือลบเงื่อนไขเทสต์เพื่อบังคับให้ดูเหมือนเสร็จ), แยก `@verifier` อ่านอย่างเดียว, Self-Mistake Governance, กฎ Zero In-Code Comments (`artifacts/comments/`), เตือนบั๊กค้าง `3–7` วัน, ค้านด้วยหลักฐาน 3 ส่วน, ท้าทายสมมติฐานเมื่อพลาด 2 รอบ ($N=2$), หยุดและแจ้งผู้ใช้ร่วมกันหาทางออกเมื่อพลาดครบ 3 รอบ ($N \ge 3$), และ `/compound` (หรือคำสั่งระบบ `/learn`)
+   - **Tier 1 ผู้ช่วยเฉพาะทาง (`invoke_subagent` + `auto-boost`):** งานเฉพาะทาง (`@researcher`, `@planner`, `@builder`, `@verifier`) หรือแก้ **`1–10` ไฟล์** — เมื่อพบ **โจทย์ซับซ้อนหรือบั๊กแก้ไม่ตก** ระบบจะแนะนำ/เปิดใช้สกิล **`auto-boost`** (แยกสายสืบสวน 2 ทาง + ตัวหลักสังเคราะห์ + วนแก้/ตรวจสูงสุด `3` รอบ) แทน `/boost` และ **หากแก้ไม่ผ่านหลังลองครบ `3` รอบ** จะหยุดและแนะนำให้ผู้ใช้พิมพ์ **`/boost`** ตัวจริง (`Enter`)
+   - **Tier 2 ทีมช่วยกันทำ (`swarm` / `run_workflow`):** งานแก้ **`>= 11` ไฟล์** (ไม่นับ `artifacts/`/`.agents/ck/`) หรือแยก **`>= 2` สายงานอิสระชัดเจน** จะเรียก `swarm` ตามที่กำหนดใน `plan-and-build/SKILL.md` บน **2 พูลโมเดล** (ใช้ **`Claude Models`** จนหมด `0%` ก่อน → สลับไป **`Gemini Models`** โดยใช้ `gemini-pro-orchestrator-neon` / `gemini-4-neon-*` สำหรับวางแผนและควบคุมงาน และ **`gemini-helium-*`** สำหรับลงมือทำ ตรวจงาน และค้นข้อมูลไว หยุด Auto-Swarm หากพูลสำรองเหลือต่ำกว่า `20%`) หากในเครื่องมีไฟล์แก้ค้างที่ยังไม่ Commit จะใช้ `workspace:"inherit"` คู่กับการแบ่งไฟล์ไม่ซ้อนทับเพื่อกันงานค้างหาย และห้ามแก้โค้ดก่อน `/approve` เด็ดขาด
+6. **โค้ดสะอาด ห้าม Reward Hacking จัดเก็บปลอดภัย และ `auto-learn`:** สำรองไฟล์ (ลบของเก่าเกิน `30` วันอัตโนมัติ) + คำสั่ง `rollback` ตรวจ `SHA-256` + สร้าง `.diff` ได้แม้ไม่มี Git (เปิด/ปิดได้ด้วย `save_diff`) + คำสั่ง `inspect` ตรวจครบชุด; เอกสารใน `artifacts/` เป็นคลังอ้างอิงที่ผู้ใช้จัดการเอง (**ห้ามลบอัตโนมัติ** ป้องกันด้วยฮุค `PreToolUse` — หากพบเอกสารขัดแย้งกับระบบปัจจุบัน AI จะแจ้งเตือนพร้อมคำแนะนำ); สคริปต์ชั่วคราวใช้แล้วทิ้งให้เก็บในโฟลเดอร์ `scratch/` ประจำแชตของ Antigravity (ไม่เขียนลง `artifacts/scratch/` ในโปรเจกต์) ส่วนเครื่องมือใช้ซ้ำเก็บใน `artifacts/tools/`; **คัดกรองคำสั่งตั้งแต่รับเรื่อง** (เสนอวิธีที่ดีกว่าและแจ้งเตือนหากคำสั่งซ้ำซ้อน ขัดแย้ง หรือลดประสิทธิภาพ), **เน้นใช้ของเดิมก่อนสร้างใหม่ (Reuse-First / Consolidate)** พร้อมแจ้งแนะนำให้ลบทิ้งหากพบโค้ดซ้ำซ้อนหรือไม่จำเป็น, **ห้าม Reward Hacking โดยเด็ดขาด** (ห้ามเลี่ยงปัญหาหรือลบเงื่อนไขเทสต์เพื่อบังคับให้ดูเหมือนเสร็จ), แยก `@verifier` อ่านอย่างเดียว, Self-Mistake Governance, กฎ Zero In-Code Comments (`artifacts/comments/`), เตือนบั๊กค้าง `3–7` วัน, ค้านด้วยหลักฐาน 3 ส่วน, ท้าทายสมมติฐานเมื่อพลาด 2 รอบ ($N=2$), หยุดและแนะนำให้ผู้ใช้พิมพ์ **`/boost`** เมื่อแก้ไม่ผ่านหลังลองครบ 3 รอบ ($N \ge 3$), และ **`auto-learn`** (แทน `/learn` และ `/compound`: แนะนำเมื่อแก้บั๊กซ้ำหรือผู้ใช้สั่งแก้กฎเพิ่มเติม เพื่อร่าง Proposal อัปเดตไฟล์เดิมรอ `/approve`)
 7. **เทมเพลตเสริมพร้อมใช้:** สคริปต์กระจายงานขนาน ([project_fanout.py](./.agents/workflows/project_fanout.py) + [workflow.json](./.agents/workflows/workflow.json)) และเทมเพลต MCP ([mcp_config.example.json](./.agents/templates/mcp_config.example.json)) *(งานตั้งเวลาใช้คำสั่งระบบ `/schedule` หรือ `/automation` ของ Antigravity โดยตรง)*
 
 ---
@@ -127,36 +127,39 @@
 | `/test` | `@verifier` (`verify-and-debug`) | รันการทดสอบจริงและรายงานจำนวนผ่าน/ตก, Exit Code และขอบเขตที่ยังไม่ได้ทดสอบตามความจริง |
 | `/debug <ปัญหา>` | `@verifier` (`verify-and-debug`) | สืบสวนหาต้นตอจริงทีละขั้น ท้าทายสมมติฐานเมื่อพลาด 2 รอบ ($N=2$) และหยุดอธิบายเมื่อครบ 3 รอบ ($N \ge 3$) |
 | `/audit` | `@verifier` (`verify-and-debug`) | ตรวจ Diff, จุดเรียกใช้ทั้งหมด และเกราะความปลอดภัยแบบอ่านอย่างเดียว |
-| `/finalize` | `@lead` (`plan-and-build`) | ตรวจรับตามเกณฑ์ทีละข้อ, สร้าง `.diff`, ประเมิน `/compound` และบันทึกประวัติ |
-| `/compound` | `@lead` (`verify-and-debug`) | แปลงบทเรียนจากบั๊กใหญ่เป็นตัวป้องกันถาวร (`Test/Lint -> Rule -> Solution Doc`) |
+| `/finalize` | `@lead` (`plan-and-build`) | ตรวจรับตามเกณฑ์ทีละข้อ, สร้าง `.diff` (เมื่อเปิด `save_diff`), ตรวจ `auto-learn` และบันทึกประวัติ |
+| `/auto-boost` | `@lead` (`auto-boost`) | แทน `/boost` ในงานยาก/บั๊กแก้ไม่ตก: สืบสวนคู่ขนาน 2 ทาง + ตัวหลักสังเคราะห์ + วนแก้/ตรวจสูงสุด `3` รอบ (หากยังไม่ผ่านหลัง 3 รอบจึงแนะนำพิมพ์ `/boost`) |
+| `/auto-learn` | `@lead` (`auto-learn`) | แทน `/learn` และ `/compound`: แนะนำเมื่อแก้บั๊กซ้ำหรือผู้ใช้สั่งแก้กฎ ร่าง Proposal อัปเดต Rule/Skill เดิมรอ `/approve` |
 | `/ck` | `@lead` (`workflow-ops`) | บันทึกหรือดูสถานะจุดเซฟ 15 ก้าวใน `.agents/ck/` |
 | `/handoff` | `@lead` (`workflow-ops`) | เสนอผ่านเมนูคลิกคู่กับคำสั่งระบบ `/compact` *(พิมพ์ `/compact` แล้วกด `Enter`)*: สร้าง `.agents/ck/HANDOFF.md`, เก็บใน `artifacts/handoffs/`, ตั้ง `HANDOFF_READY` ให้หน้าต่างใหม่รับช่วงต่อ และแสดงข้อความพร้อมคัดลอกวาง |
 | `/concept`, `/no-code`, `/no-detail` | `@lead` (`AGENTS.md` §0) | บังคับตอบสั้น `3–5` ข้อภาษาธรรมดา งดโค้ดและรายชื่อไฟล์ที่ไม่ได้แก้ |
 | `/more-detail` | `@lead` (`AGENTS.md` §0) | ขยายคำตอบเต็มรูปแบบครบทุกไฟล์ บรรทัด โค้ด และผลคำสั่ง |
 | `/refactor-agents` | `@lead` (`workflow-ops`) | ตรวจและปรับปรุงไฟล์ `AGENTS.md` กับ `.agents/` ให้กระชับ ตรงพูล 2 พูล และผ่านเกณฑ์ |
 
-### C. การเรียกบทบาททีม AI (`@role`) และตารางโมเดล Swarm (`2` พูล)
+### C. การเรียกบทบาททีม AI (`@role`) และตารางโมเดล Swarm (`5` บทบาท, `2` พูล)
 
-| บทบาท | พูลหลัก Swarm (`Claude and GPT Models`) | พูลสำรอง Swarm (`Gemini Models`) | โมเดล Tier 1 | แก้ไฟล์ได้ไหม? | สิทธิ์คำสั่ง | เหมาะกับงานแบบใด |
+| บทบาท | พูลหลัก Swarm (`Claude Models`) | พูลสำรอง Swarm (`Gemini Models`) | โมเดล Tier 1 | แก้ไฟล์ได้ไหม? | สิทธิ์คำสั่ง (สาย Coding) | เหมาะกับงานแบบใด |
 |---|---|---|---|---|---|---|
 | **Tier 0 (แชตหลัก)** | ใช้โมเดลจากเมนูบนหน้าจอแอป *(ค่าเริ่มต้น `High`; งานวิเคราะห์หนักสลับ `Extra High`)* | ใช้โมเดลจากเมนูบนหน้าจอแอป | — | หัวหน้างาน | — | แก้ `1–2` บรรทัด, อ่าน `<= 3` ไฟล์, ถามตอบ `/concept` |
-| **`@lead`** | `claude-opus-5-5-high` *(หรือ `claude-sonnet-5-5-high`)* | `gemini-pro-orchestrator-neon` / `gemini-4-neon-xhigh` | `pro` | ได้ (หัวหน้างาน) | `auto` | วางแผน, เช็กความขัดแย้ง, แสดงเมนูคลิก `/approve`, และสรุปงาน |
-| **`@builder`** | `claude-sonnet-5-5-medium` *(งานซับซ้อน/ระบบหลัก → `high`)* | `gemini-4-neon-medium` → `high` / `gemini-4-hydrogen-medium` | `flash` | ได้ (เฉพาะที่อนุมัติ) | `auto` | สำรองไฟล์และแก้ไขงานตามแผนอย่างสะอาด + `/simplify` |
-| **`@verifier`** | `gpt-oss-120b-medium` *(สืบสาเหตุลึก/Diff สำคัญ → `claude-sonnet-5-5-high`; ออดิทเสี่ยงสูง → `claude-opus-5-5-high`)* | `gemini-4-neon-low` → `high` / `gemini-4-hydrogen-low` | `flash` | **ไม่ได้ (อ่านอย่างเดียว)** | `sandbox` | รันเทสต์จริง, สืบสวนบั๊ก, และตรวจ Diff โดยไม่แอบแก้ไฟล์ |
-| **`@researcher`** | `gpt-oss-120b-medium` *(งานค้นข้ามหลายโมดูล → `claude-sonnet-5-5-low`)* | `gemini-4-neon-low` / `gemini-4-hydrogen-low` | `flash_lite` | **ไม่ได้ (อ่านอย่างเดียว)** | `off` | ค้นหาไฟล์, จุดเรียกใช้, และเอกสารอย่างรวดเร็วประหยัดโควตา |
+| **`@lead`** | `claude-opus-5-5-high` *(หรือ `claude-sonnet-5-5-high`)* | `gemini-pro-orchestrator-neon` / `gemini-4-neon-xhigh` | `pro` | ได้ (หัวหน้างาน) | `auto` | พาตั้งค่าเริ่มต้น, จัดเส้นทางงาน, แสดงเมนูคลิก `/approve`, และสรุปงาน |
+| **`@planner`** | `claude-opus-5-5-high` *(หรือ `claude-sonnet-5-5-high`)* | `gemini-4-neon-high` → `xhigh` / `gemini-helium-high` | `pro` | พิมพ์เขียวเท่านั้น | `off` | วางกลยุทธ์, ออกแบบเวิร์กโฟลว์, แตกเช็กลิสต์ Input/Output, แนะ `/grill-me` (แตกโจทย์) หรือ `/plan` (มีแผนคร่าวๆ แล้ว) |
+| **`@builder`** | `claude-sonnet-5-5-medium` *(งานซับซ้อน/ระบบหลัก → `high`)* | `gemini-helium-medium` → `high` *(ระบบหลัก → `gemini-4-neon-high`)* | `flash` | ได้ (เฉพาะที่อนุมัติ) | `auto` *(ปิดใน Visual & Video)* | สำรองไฟล์และสร้างโค้ด สคริปต์/Prompt หรือรายงานคำนวณด้วย Python + `/simplify` |
+| **`@verifier`** | `claude-sonnet-5-5-medium` *(RCA/Diff สำคัญ → `sonnet-5-5-high` / `opus-5-5-high`)* | `gemini-helium-medium` → `high` *(ออดิทลึก → `gemini-4-neon-high`)* | `flash` | **ไม่ได้ (อ่านอย่างเดียว)** | `sandbox` *(ปิดใน Visual & Video)* | รันเทสต์จริง, ตรวจความต่อเนื่องภาพ/วิดีโอ, หรือทวนตัวเลขด้วย Python โดยไม่แอบแก้ไฟล์ |
+| **`@researcher`** | `claude-sonnet-5-5-low` *(งานค้นข้ามโมดูล → `medium`)* | `gemini-helium-low` → `medium` | `flash_lite` | **ไม่ได้ (อ่านอย่างเดียว)** | `off` | ค้นหาไฟล์, เทรนด์, ข้อมูลดิบ และเอกสารอย่างรวดเร็วประหยัดโควตา |
 
-*(กฎ 2 พูล Swarm: ใช้ **`Claude and GPT Models`** ให้หมด `0%` ก่อนสลับไป **`Gemini Models`** พร้อมปรับ Auto Effort ตามความซับซ้อน และหยุด Auto-Swarm หากพูลสำรองเหลือ `< 20%`)*
+*(กฎ 2 พูล Swarm: ใช้ **`Claude Models`** ให้หมด `0%` ก่อนสลับไป **`Gemini Models`** โดยจัดสรร `Gemini Neon` + `Gemini Helium` ตามบทบาท พร้อมปรับ Auto Effort ตามความซับซ้อน และหยุด Auto-Swarm หากพูลสำรองเหลือ `< 20%`)*
 
 ### D. คำสั่ง Python ช่วยงานที่ติดมากับชุดนี้
 *(รันจากโฟลเดอร์หลักของโปรเจกต์; บน Mac/Linux ที่ไม่มี `python` ให้ใช้ `python3`)*
 
 | คำสั่ง | หน้าที่แบบเข้าใจง่าย |
 |---|---|
-| `python .agents/scripts/workflow_ops.py set-language --lang "<Language>"` | ตั้งค่าภาษาคุยและ `artifacts/` ครบทุกไฟล์เวิร์กโฟลว์ (สำรองไฟล์ให้อัตโนมัติ) |
+| `python .agents/scripts/workflow_ops.py setup --lang "<Lang>" --profile <coding\|visual-video\|docs-data\|all-in-one> --save-diff <on\|off>` | ตั้งค่าเริ่มต้นครบจบในคำสั่งเดียว: ภาษา, สายงาน 4 แบบ (สลับ 5 เอเจนต์ + สกิลให้ตรงงาน), และเปิด/ปิดการบันทึก `.diff` (สำรองไฟล์ให้อัตโนมัติ) |
+| `python .agents/scripts/workflow_ops.py set-language --lang "<Language>"` | เปลี่ยนภาษาคุยและ `artifacts/` แยกเดี่ยว (สำรองไฟล์ให้อัตโนมัติ) |
 | `python .agents/scripts/workflow_ops.py check-placeholders` | แสดงรายการช่องว่าง `{{PLACEHOLDER}}` ที่ยังไม่ได้เติมพร้อมไฟล์และเลขบรรทัด |
 | `python .agents/scripts/workflow_ops.py check-placeholders --fail-on-found` | สแกนช่องว่างพร้อมคืน `Exit 1` หากยังเติมไม่ครบ |
 | `python .agents/scripts/workflow_ops.py backup --topic "<slug>" <files...>` | สำรองไฟล์ก่อนแก้ลง `backup/` พร้อมรหัสตรวจสอบ `SHA-256` (ลบไฟล์สำรองเก่าเกิน `30` วันอัตโนมัติ) |
-| `python .agents/scripts/workflow_ops.py diff --output "artifacts/diffs/YYYY-MM-DD/<slug>.diff"` | สร้างไฟล์ `.diff` เทียบก่อนแก้–หลังแก้ (ใช้งานได้แม้ไม่มี Git) |
+| `python .agents/scripts/workflow_ops.py diff --output "artifacts/diffs/YYYY-MM-DD/<slug>.diff"` | สร้างไฟล์ `.diff` เทียบก่อนแก้–หลังแก้ (ข้ามอัตโนมัติหากปิด `save_diff=false`; ใส่ `--force` เพื่อบังคับสร้าง) |
 | `python .agents/scripts/workflow_ops.py rollback --backup "<dir>" [--apply]` | แสดงตัวอย่าง (`dry-run`) หรือใส่ `--apply` เพื่อย้อนไฟล์กลับพร้อมตรวจ `SHA-256` และลบไฟล์ใหม่ที่บันทึกเป็น `absent` |
 | `python .agents/scripts/workflow_ops.py prune --keep-days 30 [--apply]` | แสดงตัวอย่าง (`dry-run`) หรือใส่ `--apply` เพื่อลบ `backup/` ที่เก่าเกิน `30` วัน (**ไม่แตะ `artifacts/`**) |
 | `python .agents/scripts/workflow_ops.py inspect --mode quick` | รันด่านตรวจสุขภาพรวม (`quick` / `full` / `tools-only` พร้อม `--tool`, `--fail-fast`, `--json`, `--report`) |
@@ -263,9 +266,9 @@
    ```
    *(สะดวกใช้ Terminal? รัน `irm https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python` บน Windows PowerShell หรือ `curl -fsSL https://raw.githubusercontent.com/strongerea-ops/Antigravity-Agent-Workflow-with-Auto-Swarm/main/install.py | python3` บน macOS/Linux ตัวติดตั้งจะคัดลอก `AGENTS.md`, `.agents/`, `artifacts/`, และ `MANUAL_*.md` โดยไม่ทับ `README.md`/`.git` ของคุณ, เติม `backup/`, `.agents/ck/last_alert.log`, `.env` ลง `.gitignore`, ปรับ `python3` ใน `.agents/hooks.json` บน Mac/Linux ให้อัตโนมัติ, และรัน `verify_workflow.py` ให้ทันที)*
 2. **ตรวจ Python บนเครื่อง (เฉพาะกรณีติดตั้งเองแบบ Manual):** รัน `python --version` (`3.10+`) บน Mac/Linux ที่มีเฉพาะ `python3` ให้แก้ `python` ใน [.agents/hooks.json](./.agents/hooks.json) เป็น `python3` โดยคง `scripts/workflow_hooks.py` ไว้เหมือนเดิม
-3. **เลือกภาษาและเติมช่องว่างที่เหลือ:**
+3. **ตั้งค่าเริ่มต้น (ภาษา, สายงาน 4 แบบ & ตัวเลือก `.diff`) และเติมช่องว่างที่เหลือ:**
    ```bash
-   python .agents/scripts/workflow_ops.py set-language --lang "Thai"   # หรือคลิกเลือกจากเมนูตอนเปิดแชตครั้งแรก
+   python .agents/scripts/workflow_ops.py setup --lang "Thai" --profile coding --save-diff on   # หรือคลิกเลือกจากเมนูต้อนรับ (coding | visual-video | docs-data | all-in-one)
    python .agents/scripts/workflow_ops.py check-placeholders
    ```
    เติมข้อมูลลง [AGENTS.md](./AGENTS.md), `.agents/rules/*.md`, [.agents/skills/project-tasks/SKILL.md](./.agents/skills/project-tasks/SKILL.md), เอเจนต์/สกิล, [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py), [.agents/ck/context.json](./.agents/ck/context.json), และ [artifacts/README.md](./artifacts/README.md) (ลบ `.agents/templates/*` ออกได้หากยังไม่ใช้ MCP เพื่อให้ `--fail-on-found` ผ่าน `Exit 0`)
@@ -280,10 +283,9 @@
    - เปิดโปรเจกต์ใน Antigravity ยืนยันว่าเริ่มต้นได้เรียบร้อยไม่มี Error
    - ลองถาม *"อธิบายโครงสร้างของโปรเจกต์นี้ให้เข้าใจง่ายๆ"* เพื่อตรวจการตอบสั้น `3–5` ข้อในภาษาที่เลือก
    - ลองสั่งงานเล็ก 1 ชิ้นด้วย `/vibe` → คลิกอนุมัติ → `/finalize` เพื่อเช็กว่าได้ Backup, ผลเทสต์จริง, `.diff` และบันทึกประวัติครบ
-7. **ขยายทีมเมื่อโปรเจกต์ใหญ่ขึ้น (เน้นกระชับ ไม่เพิ่มบทบาทซ้ำซ้อน):** เริ่มจากทีมเล็ก `4` บทบาทเพื่อประหยัด Token และค่อยเพิ่มเฉพาะเมื่อจำเป็น:
-   - เพิ่ม **`@architect`** (`pro` / `claude-opus-5-5-high` → `gemini-4-neon-xhigh`) เมื่อระบบมีหลายส่วนซับซ้อน
-   - แยก **`@verifier`** เป็น **`@tester`** (`flash` / `gpt-oss-120b-medium` → `gemini-4-neon-low`) และ **`@reviewer`** (`flash` / `claude-sonnet-5-5-medium` ขยายเป็น `claude-opus-5-5-high` ในงานระบบหลัก โดยรวมทั้งการตรวจ Diff และหลักฐานเชิงประจักษ์ไว้ที่ `@reviewer` โดยไม่ต้องแยกบทบาทซ้ำซ้อน)
-   - เพิ่ม **`@risk-guardian`** (`pro`, อ่านอย่างเดียว + สิทธิ์ยับยั้ง / `claude-opus-5-5-high` → `gemini-4-neon-xhigh`) สำหรับงานการเงิน ความปลอดภัย หรือความปลอดภัยชีวิต และเพิ่ม **`@frontend-specialist`** / **`@docs-specialist`** เฉพาะเมื่อมีงาน UI หรือเอกสารมาก
+7. **ขยายทีมเมื่อโปรเจกต์ใหญ่ขึ้น (เน้นกระชับ ไม่เพิ่มบทบาทซ้ำซ้อน):** เริ่มจากทีมมาตรฐาน `5` บทบาท (`lead`, `researcher`, `planner`, `builder`, `verifier`) ที่ปรับให้ตรงสายงาน (`coding`, `visual-video`, `docs-data`, หรือ `all-in-one`) และค่อยเพิ่มเฉพาะเมื่อจำเป็น:
+   - แยก **`@verifier`** เป็น **`@tester`** (`flash` / `claude-sonnet-5-5-low` → `gemini-helium-medium`) และ **`@reviewer`** (`flash` / `claude-sonnet-5-5-medium` ขยายเป็น `claude-opus-5-5-high` ในงานระบบหลัก โดยรวมทั้งการตรวจ Diff และหลักฐานเชิงประจักษ์ไว้ที่ `@reviewer` โดยไม่ต้องแยกบทบาทซ้ำซ้อน)
+   - เพิ่ม **`@risk-guardian`** (`pro`, อ่านอย่างเดียว + สิทธิ์ยับยั้ง / `claude-opus-5-5-high` → `gemini-4-neon-xhigh`) สำหรับงานการเงิน ความปลอดภัย หรือความปลอดภัยชีวิต และเพิ่ม **`@formatter`** / **`@docs-specialist`** เฉพาะเมื่อต้องส่งออก/โพสต์ข้อมูลซ้ำๆ เข้าระบบภายนอก (เช่น Notion/Slack/JSON)
    - หลังเพิ่มไฟล์ `.agents/agents/<name>.md` ให้อัปเดตตาราง 2 พูลและจำนวนเอเจนต์ใน `AGENTS.md` แล้วรัน `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`)
 
 ---
@@ -303,7 +305,7 @@
   1. สร้างไฟล์ `.agents/agents/<name>.md` (`UTF-8` ปลอด BOM, ใช้ Relative Path เท่านั้น) ให้ครบ **`10` องค์ประกอบ**:
      - ส่วนหัว YAML: `name`, `description`, `tools` *(ห้ามว่าง เฉพาะเครื่องมือที่มีจริง และ **ห้าม** ใส่ `swarm` ใน `tools:`)*, `subagent: true`, `mainAgent: true`, `model` *(ใช้ได้เฉพาะ `inherit`, `flash_lite`, `flash`, หรือ `pro`)*, `commandExecutionPolicy` *(`auto`, `sandbox`, หรือ `off`)*, และ `skills` *(ระบุเฉพาะชื่อโฟลเดอร์สกิลที่มีอยู่จริง)*
      - ส่วนเนื้อหา Markdown: `# System Prompt` และ `# Review Guidelines`
-  2. เพิ่มบทบาทใหม่ลงในตารางทีม 2 พูลใน [AGENTS.md](./AGENTS.md) §7 และอัปเดตตัวเลขจำนวนเอเจนต์ (เช่น `4` → `5` Agents)
+  2. เพิ่มบทบาทใหม่ลงในดัชนีเอเจนต์ใน [AGENTS.md](./AGENTS.md) §7 (อัปเดตตัวเลขจำนวนเอเจนต์ เช่น `5` → `6` Agents) และตารางทีม Swarm 2 พูลใน [.agents/rules/agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) §5
   3. รัน `python .agents/scripts/workflow_ops.py inspect --mode quick` ยืนยัน `Exit 0`
 
 ### 6.3 วิธีเพิ่มกฎใหม่ (Rules)

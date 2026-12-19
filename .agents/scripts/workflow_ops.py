@@ -4,9 +4,10 @@
 Portable Agent Workflow — Unified Operations CLI
 Pure Python 3.10+ Standard Library only.
 Commands:
+  setup               Initial setup wizard: language, workflow profile (coding|visual-video|docs-data|all-in-one) & optional .diff saving
   set-language        Configure {{CHAT_AND_ARTIFACTS_LANGUAGE}} for first-time setup (with backup)
   backup              Pre-Action microsecond backup with SHA-256 manifest.json (auto-prunes >30d backups)
-  diff                Unified diff (-U1) against backup manifest (works without .git)
+  diff                Unified diff (-U1) against backup manifest (honors save_diff; pass --force to override)
   rollback            Preview or restore files & remove absent entries from a backup manifest (SHA-256 verified)
   prune               Preview or delete backup/ entries older than 30 days (never touches artifacts/)
   inspect             Run unified workflow health gates (+ optional --tool scripts under artifacts/tools/)
@@ -38,6 +39,31 @@ ALLOWED_INSPECT_SCRIPT_ROOTS: Tuple[Tuple[str, ...], ...] = (
     ("artifacts", "tools"),
     (".agents", "scripts"),
 )
+VALID_WORKFLOW_PROFILES: Tuple[str, ...] = ("coding", "visual-video", "docs-data", "all-in-one")
+PERSISTENT_CONTEXT_KEYS: Tuple[str, ...] = (
+    "chat_language",
+    "workflow_profile",
+    "save_diff",
+    "setup_completed",
+)
+
+
+def _load_context_json(root: Path) -> Dict[str, Any]:
+    ck_path = root / ".agents" / "ck" / "context.json"
+    if not ck_path.is_file():
+        return {}
+    try:
+        loaded = json.loads(ck_path.read_text(encoding="utf-8"))
+        return loaded if isinstance(loaded, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _is_save_diff_enabled(root: Path) -> bool:
+    val = _load_context_json(root).get("save_diff")
+    if isinstance(val, bool):
+        return val
+    return True
 
 
 def _utc_now() -> datetime:
@@ -140,9 +166,13 @@ def run_diff(
     backup_dir: Optional[Path] = None,
     output: Optional[Path] = None,
     repo_root: Optional[Path] = None,
+    force: bool = False,
 ) -> str:
-    """Generates unified diff (-U1) against a Pre-Action Backup manifest."""
+    """Generates unified diff (-U1) against a Pre-Action Backup manifest (honoring save_diff preference)."""
     root = (repo_root or REPO_ROOT).resolve()
+    if output is not None and not force and not _is_save_diff_enabled(root):
+        print("[Diff] Skipped saving .diff file (save_diff=false in .agents/ck/context.json; pass --force to override).")
+        return ""
     bdir = backup_dir.resolve() if backup_dir else _find_latest_backup(root)
     manifest = json.loads((bdir / "manifest.json").read_text(encoding="utf-8"))
 
@@ -247,6 +277,7 @@ def save_checkpoint(
     saved_at = _format_rfc3339_utc(now)
     stamp = _format_basic_utc(now)
 
+    existing_ck = _load_context_json(root)
     payload: Dict[str, Any] = {
         "schema_version": "1.2.0",
         "saved_at": saved_at,
@@ -257,6 +288,9 @@ def save_checkpoint(
         "touched_files": touched_files or [],
         "pending_next_steps": pending_next_steps or [],
     }
+    for pref_key in PERSISTENT_CONTEXT_KEYS:
+        if pref_key in existing_ck:
+            payload[pref_key] = existing_ck[pref_key]
     if active_handoff:
         payload["active_handoff"] = active_handoff
     if source_conversation_id:
@@ -584,6 +618,137 @@ def run_set_language(
     return {
         "language": lang,
         "updated_files": updated_rel,
+        "backup_dir": str(backup_dir) if backup_dir else None,
+    }
+
+
+def _parse_bool_toggle(value: str) -> bool:
+    norm = value.strip().lower()
+    if norm in ("on", "true", "yes", "1", "enable", "enabled"):
+        return True
+    if norm in ("off", "false", "no", "0", "disable", "disabled"):
+        return False
+    raise ValueError(f"Invalid boolean toggle '{value}' (expected on/off or true/false).")
+
+
+def run_setup(
+    language: Optional[str] = None,
+    profile: Optional[str] = None,
+    save_diff: Optional[bool] = None,
+    repo_root: Optional[Path] = None,
+    create_backup: bool = True,
+) -> Dict[str, Any]:
+    """Runs first-time or reconfiguration setup: language, workflow profile (coding|visual-video|docs-data|all-in-one), and optional .diff saving."""
+    root = (repo_root or REPO_ROOT).resolve()
+    existing_ck = _load_context_json(root)
+
+    lang: Optional[str] = None
+    if language is not None:
+        lang = language.strip()
+        if not lang or "{{" in lang or "}}" in lang:
+            raise ValueError("Language must be a non-empty string without placeholder braces.")
+    elif isinstance(existing_ck.get("chat_language"), str) and existing_ck["chat_language"].strip():
+        lang = existing_ck["chat_language"].strip()
+
+    profile_data: Optional[Dict[str, Any]] = None
+    profile_id: Optional[str] = None
+    if profile is not None:
+        profile_id = profile.strip().lower()
+        if profile_id not in VALID_WORKFLOW_PROFILES:
+            raise ValueError(
+                f"Invalid profile '{profile}'. Expected one of: {', '.join(VALID_WORKFLOW_PROFILES)}"
+            )
+        profile_path = root / ".agents" / "templates" / "profiles" / f"{profile_id}.json"
+        if not profile_path.is_file():
+            raise FileNotFoundError(f"Workflow profile template not found: {profile_path}")
+        profile_data = json.loads(profile_path.read_text(encoding="utf-8"))
+        if not isinstance(profile_data, dict) or not isinstance(profile_data.get("files"), dict):
+            raise ValueError(f"Invalid workflow profile template structure: {profile_path}")
+
+    effective_save_diff: bool
+    if save_diff is not None:
+        effective_save_diff = bool(save_diff)
+    elif isinstance(existing_ck.get("save_diff"), bool):
+        effective_save_diff = bool(existing_ck["save_diff"])
+    elif profile_data is not None and isinstance(profile_data.get("default_save_diff"), bool):
+        effective_save_diff = bool(profile_data["default_save_diff"])
+    else:
+        effective_save_diff = True
+
+    profile_files_map: Dict[str, str] = (
+        {str(k).replace("\\", "/"): str(v) for k, v in profile_data["files"].items()}
+        if profile_data is not None
+        else {}
+    )
+    for rel_key in profile_files_map:
+        dest = (root / rel_key).resolve()
+        try:
+            dest.relative_to(root)
+        except ValueError as exc:
+            raise ValueError(f"Refusing profile path outside repo root: {rel_key}") from exc
+
+    lang_candidates: List[Path] = []
+    if lang:
+        lang_candidates = [
+            p
+            for p in _placeholder_target_files(root)
+            if p.name != "workflow_hooks.py"
+            and CHAT_LANG_PLACEHOLDER in p.read_text(encoding="utf-8", errors="replace")
+        ]
+
+    touched_rel_set = set(profile_files_map.keys())
+    touched_rel_set.update(p.relative_to(root).as_posix() for p in lang_candidates)
+    ck_path = root / ".agents" / "ck" / "context.json"
+    if ck_path.is_file():
+        touched_rel_set.add(ck_path.relative_to(root).as_posix())
+    touched_rel = sorted(touched_rel_set)
+
+    backup_dir: Optional[Path] = None
+    if touched_rel and create_backup:
+        backup_dir = run_backup(
+            topic="initial_setup",
+            files=touched_rel,
+            desc=f"Initial setup (lang={lang or 'keep'}, profile={profile_id or 'keep'}, save_diff={effective_save_diff})",
+            repo_root=root,
+        )
+
+    for rel_key, content in profile_files_map.items():
+        dest = root / rel_key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        rendered = content.replace(CHAT_LANG_PLACEHOLDER, lang) if lang else content
+        dest.write_text(rendered, encoding="utf-8")
+
+    if lang:
+        for path in lang_candidates:
+            rel_key = path.relative_to(root).as_posix()
+            if rel_key in profile_files_map:
+                continue
+            text = path.read_text(encoding="utf-8")
+            path.write_text(text.replace(CHAT_LANG_PLACEHOLDER, lang), encoding="utf-8")
+
+    ck = dict(existing_ck)
+    if lang:
+        ck["chat_language"] = lang
+    if profile_id:
+        ck["workflow_profile"] = profile_id
+    elif "workflow_profile" not in ck:
+        ck["workflow_profile"] = "coding"
+    ck["save_diff"] = effective_save_diff
+    ck["setup_completed"] = True
+    ck_path.parent.mkdir(parents=True, exist_ok=True)
+    ck_path.write_text(json.dumps(ck, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    print(
+        f"[Setup] Configured lang='{ck.get('chat_language', 'unset')}', "
+        f"profile='{ck['workflow_profile']}', save_diff={ck['save_diff']} "
+        f"({len(touched_rel)} file(s) updated)."
+    )
+    return {
+        "language": ck.get("chat_language"),
+        "profile": ck["workflow_profile"],
+        "save_diff": ck["save_diff"],
+        "setup_completed": True,
+        "updated_files": touched_rel,
         "backup_dir": str(backup_dir) if backup_dir else None,
     }
 
@@ -978,6 +1143,7 @@ def build_parser() -> argparse.ArgumentParser:
     d = subparsers.add_parser("diff", help="Generate unified diff (-U1) against backup manifest")
     d.add_argument("--backup", default=None, help="Backup directory (defaults to latest)")
     d.add_argument("--output", default=None, help="Optional .diff output file path")
+    d.add_argument("--force", action="store_true", help="Write .diff even when save_diff=false in context.json")
     d.add_argument("--repo-root", default=None, help="Override repository root")
 
     rb = subparsers.add_parser(
@@ -1033,6 +1199,25 @@ def build_parser() -> argparse.ArgumentParser:
     lg.add_argument("--conversation-id", default=None, help="Source Antigravity conversation ID")
     lg.add_argument("--repo-root", default=None, help="Override repository root")
 
+    su = subparsers.add_parser(
+        "setup",
+        help="Initial setup wizard: configure language, workflow profile (coding|visual-video|docs-data|all-in-one), and optional .diff saving",
+    )
+    su.add_argument("--lang", default=None, help="Preferred user chat & artifacts language (e.g., English, Thai)")
+    su.add_argument(
+        "--profile",
+        choices=VALID_WORKFLOW_PROFILES,
+        default=None,
+        help="Workflow domain profile: coding, visual-video, docs-data, or all-in-one",
+    )
+    su.add_argument(
+        "--save-diff",
+        default=None,
+        help="Whether to save code-editing .diff files under artifacts/diffs/ (on|off)",
+    )
+    su.add_argument("--no-backup", action="store_true", help="Skip automatic Pre-Action Backup before applying")
+    su.add_argument("--repo-root", default=None, help="Override repository root")
+
     sl = subparsers.add_parser("set-language", help="Configure chat/artifacts language for first-time setup")
     sl.add_argument("--lang", required=True, help="Preferred user chat & artifacts language (e.g., English, Thai)")
     sl.add_argument("--no-backup", action="store_true", help="Skip automatic Pre-Action Backup before replacing")
@@ -1066,6 +1251,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             backup_dir=Path(args.backup) if args.backup else None,
             output=Path(args.output) if args.output else None,
             repo_root=root,
+            force=args.force,
         )
         return 0
     if args.command == "rollback":
@@ -1102,6 +1288,16 @@ def main(argv: Optional[List[str]] = None) -> int:
             role=args.role,
             conversation_id=args.conversation_id,
             repo_root=root,
+        )
+        return 0
+    if args.command == "setup":
+        save_diff_flag = _parse_bool_toggle(args.save_diff) if args.save_diff is not None else None
+        run_setup(
+            language=args.lang,
+            profile=args.profile,
+            save_diff=save_diff_flag,
+            repo_root=root,
+            create_backup=not args.no_backup,
         )
         return 0
     if args.command == "set-language":

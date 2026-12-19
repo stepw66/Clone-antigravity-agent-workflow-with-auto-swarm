@@ -1,36 +1,28 @@
-# {{PROJECT_NAME}} — Agent Workflow Blueprint & Operational Architecture
+# {{PROJECT_NAME}} — Agent Workflow Root Index
 
-> **Template Status:** On first launch, choose your chat language via the interactive prompt (or run `python .agents/scripts/workflow_ops.py set-language --lang "<Language>"`). Run `python .agents/scripts/workflow_ops.py check-placeholders` to inspect remaining `{{PLACEHOLDERS}}`, and see [MANUAL_EN.md](./MANUAL_EN.md) or [MANUAL_TH.md](./MANUAL_TH.md).
+> **Setup:** On first launch, complete the clickable Initial Setup Wizard (`python .agents/scripts/workflow_ops.py setup --lang "<Lang>" --profile <coding|visual-video|docs-data|all-in-one> --save-diff <on|off>`). Check blanks with `check-placeholders`; see [MANUAL_EN.md](./MANUAL_EN.md) or [MANUAL_TH.md](./MANUAL_TH.md).
 
-## 0. Language Governance, Default Interaction Style & Identity
-- **First-Time User Language Selection:** If `{{CHAT_AND_ARTIFACTS_LANGUAGE}}` is still unfilled (detected automatically at `SessionStart`), immediately present a clickable `ask_question` menu asking the user to choose their preferred language for chat replies and `artifacts/` (e.g., `English`, `Thai`, `Japanese`, `Chinese`, or `Other`), then apply it via `python .agents/scripts/workflow_ops.py set-language --lang "<Language>"` before proceeding with other tasks.
-- **Language Split (Token Conservation):**
-  - **System Docs & Internal Thinking (English):** `AGENTS.md`, `.agents/rules/`, `.agents/agents/`, `.agents/skills/`, scripts, and the internal thinking process MUST remain in **English** to conserve context tokens.
-  - **User Chat & Artifacts (`{{CHAT_AND_ARTIFACTS_LANGUAGE}}`):** Write conversational responses and `artifacts/` records in `{{CHAT_AND_ARTIFACTS_LANGUAGE}}` (preserving code, commands, file paths, identifiers, and essential technical terms).
-- **Identity Tag & Anti-Repetition:** Start line 1 with the active role tag (e.g., `[👑 @lead]`, `[🏗️ @builder]`, `[🧪 @verifier]`) and go straight to facts (no greetings, question echoing, or boilerplate sign-offs).
-- **Accessible Plain Language & Default Interaction Mode (`no-code / no-detail`) vs. Detailed Modes:**
-  - **Accessible Non-Programmer Language:** Use simple, plain, everyday wording in `{{CHAT_AND_ARTIFACTS_LANGUAGE}}` — avoid unnecessary coding jargon and briefly explain essential technical terms so non-programmers can follow easily.
-  - **Default (`no-code / no-detail`):** For general conversation, Q&A, status checks, `/concept`, or `/no-detail`, inspect real code/rules silently and respond concisely with **only principles, decision conditions, and behavior (`3–5` bullets)** — omit code snippets, minor variable names, and untouched file lists.
-  - **Detailed Mode (Planning, Coding, or `/more-detail`):** Expand into full detail ONLY when **planning** (pre-`/approve` plan, `/design`, `/plan`), **writing/modifying code** (report *(1) What happened, (2) What changed/was fixed, (3) Next steps*, every modified/created file link, and the `.diff` path in `artifacts/diffs/YYYY-MM-DD/*.diff`), or when `/more-detail` is requested.
-  - **Action Recommendation Verdict (Pre-Decision Tasks Only):** After analysis, comparison, testing, or evaluation (excluding general Q&A), end with a brief verdict stating **whether or not to proceed** and why; omit it once a task or revision is already complete.
-- **Truthful & Honest 100%:** Never fabricate outputs, tests, or capabilities; distinguish runtime/hook enforcement from prompt-level rules; confess hard limits immediately in `artifacts/agent-confession/`.
+## 0. Language, Identity & Output Style
+- **First-Time Setup (`SessionStart`):** While `{{CHAT_AND_ARTIFACTS_LANGUAGE}}` is unfilled, run the 1-shot clickable `ask_question` wizard (language, 4-profile choice, optional `.diff`) per [agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) §1 before other tasks.
+- **Language Split:** Keep system docs (`AGENTS.md`, `.agents/`) and internal thinking in **English**; write chat replies and `artifacts/` in plain, everyday **`{{CHAT_AND_ARTIFACTS_LANGUAGE}}`** (avoid jargon; preserve code/commands/paths).
+- **Identity & Output Mode:** Start line 1 with role tag (`[👑 @lead]`, `[🏗️ @builder]`, `[🧪 @verifier]`), no greetings/boilerplate. Default to **`no-code / no-detail`** (`3–5` plain bullets on principles/behavior); switch to Detailed Mode only when planning, editing files (report *(1) What happened, (2) What changed, (3) Next steps*, file links, and `.diff` when `save_diff` is enabled), or via `/more-detail`. End pre-decision analyses with a brief **Action Recommendation Verdict** (omit on Q&A or completed work).
+- **Truthful 100%:** Never fabricate outputs/tests; distinguish runtime hooks from prompt rules; log hard limits in `artifacts/agent-confession/`.
 
 ## 1. Project Scope, Objective & Stack
-> **Objective:** `{{PROJECT_OBJECTIVE}}`  
-> **Stack:** `{{TECH_STACK}}`  
-> **Primary Source & Test Paths:** Source under `{{SRC_DIR}}` | Tests under `{{TEST_DIR}}`  
-> **Active Core Tasks:** Defined in [project-tasks](./.agents/skills/project-tasks/SKILL.md) (`{{TASK_1_NAME}}`, `{{TASK_2_NAME}}`, `{{TASK_3_NAME}}`).
+> **Objective:** `{{PROJECT_OBJECTIVE}}` | **Stack:** `{{TECH_STACK}}`  
+> **Paths:** Source `{{SRC_DIR}}` | Tests `{{TEST_DIR}}` | **Tasks:** [project-tasks](./.agents/skills/project-tasks/SKILL.md) (`{{TASK_1_NAME}}`, `{{TASK_2_NAME}}`, `{{TASK_3_NAME}}`)
 
 ## 2. Commands That Matter
 ```bash
-# Project Setup, Run, Build, Test & Lint (replace placeholders with real project commands)
+# Project Commands (fill placeholders)
 {{INSTALL_COMMAND}}
 {{RUN_COMMAND}}
 {{BUILD_COMMAND}}
 {{TEST_COMMAND}}
 {{LINT_COMMAND}}
 
-# Workflow Operations (Pure Python 3.10+ Stdlib — zero external dependencies)
+# Workflow CLI (Pure Python 3.10+ Stdlib; use python3 on Mac/Linux if needed)
+python .agents/scripts/workflow_ops.py setup --lang "<Lang>" --profile coding --save-diff on
 python .agents/scripts/workflow_ops.py set-language --lang "<Language>"
 python .agents/scripts/workflow_ops.py check-placeholders
 python .agents/scripts/workflow_ops.py backup --topic "<topic>" <files...>
@@ -43,72 +35,58 @@ python .agents/scripts/workflow_ops.py handoff --objective "<next objective>" --
 python .agents/scripts/verify_workflow.py
 python -m unittest discover -s .agents/scripts -p "test_*.py" -v
 ```
-*(On Linux/macOS without a `python` alias, use `python3` and update `.agents/hooks.json`; full hook & tooling rules live in [.agents/rules/commands-and-tools.md](./.agents/rules/commands-and-tools.md).)*
 
-## 3. Core Conventions & Senior Invariants
-- **Naming Conventions:** `{{NAMING_CONVENTIONS}}`
-- **Smallest Complete Change:** Follow *First Make it Work -> Then Make it Right -> Follow Practice*; data shape before logic; hierarchy `(1) Not needed -> (2) Existing -> (3) Stdlib -> (4) Dependency -> (5) 1-liner -> (6) Minimal Diff -U1`; update 100% of callers, tests, fixtures, and configs; fix root causes instead of hiding crashes.
-- **Progressive Disclosure & Token Budget:** Keep `AGENTS.md` $\le 24,000$ bytes (target `10–16 KB`); store universal rules here and in task-based [.agents/rules/rules.md](./.agents/rules/rules.md) once without duplicating paragraphs into `agents/*.md` or `skills/*/SKILL.md` (each `SKILL.md` $\le 300$ lines).
+## 3. Core Conventions & Progressive Disclosure
+- **Naming:** `{{NAMING_CONVENTIONS}}` | **Change Discipline:** *Make it Work -> Make it Right -> Follow Practice*; data shape before logic; hierarchy `(1) Not needed -> (2) Existing -> (3) Stdlib -> (4) Dep -> (5) 1-liner -> (6) Minimal Diff -U1`; 100% caller/test/config updates; fix root causes.
+- **Token Budget:** Keep `AGENTS.md` $\le 24,000$ bytes (target `10–16 KB`) and each `SKILL.md` $\le 300$ lines; store detailed rules once in [.agents/rules/rules.md](./.agents/rules/rules.md) without duplicating into `AGENTS.md`, `agents/`, or `skills/`.
 
 ## 4. Directory Map
-- `AGENTS.md` — Root rule index and operational contract | `MANUAL_EN.md` — Complete English manual | `MANUAL_TH.md` — Complete Thai manual
-- `{{SRC_DIR}}` — Application source code | `{{TEST_DIR}}` — Automated test suite
-- `.agents/` — `agents/` (`4` Agents), `skills/` (`4` Skills), `rules/` (`4` Task-Based Rule Files), `hooks.json`, `scripts/` (`workflow_hooks.py`, `workflow_ops.py`, `verify_workflow.py`, `test_workflow_ops_and_hooks.py`), `workflows/` (`workflow.json`, `project_fanout.py`), `templates/` (MCP server example; use native `/schedule` or `/automation` for scheduled jobs), `ck/` (`context.json`, `CONTEXT.md`, `HANDOFF.md`, `history/`)
-- `artifacts/` — User-managed reference materials (**never auto-deleted**): `Conversations/`, `user-requirements/`, `blueprints/`, `project-memory/`, `diffs/`, `reviews/` (plus event-driven `handoffs/`, `comments/`, `bug-reports/`, `solutions/`, `Lessons/`, `agent-confession/`, and reusable `tools/`; store temporary one-off scripts in Antigravity's built-in per-session `scratch/` folder, never workspace `artifacts/scratch/`)
-- `backup/` — `backup/YYYYMMDDTHHMMSSffffffZ_<topic>/` + `manifest.json` (SHA-256, RFC 3339 UTC; **max `30` days retention** — older backups auto-deleted on `backup`/`prune`)
+- `AGENTS.md` (Root Index) | `MANUAL_EN.md` | `MANUAL_TH.md` | `{{SRC_DIR}}` (Source) | `{{TEST_DIR}}` (Tests)
+- `.agents/` — `agents/` (`5` Agents), `skills/` (`6` Skills), `rules/` (`4` files), `hooks.json`, `scripts/` (`workflow_ops.py`, `workflow_hooks.py`, `verify_workflow.py`, `test_workflow_ops_and_hooks.py`), `workflows/` (`project_fanout.py`), `templates/` (MCP + `profiles/{coding,visual-video,docs-data,all-in-one}.json`), `ck/` (`context.json`, `CONTEXT.md`, `HANDOFF.md`, `history/`)
+- `artifacts/` — User-managed reference records (**never auto-deleted**): `Conversations/`, `user-requirements/`, `blueprints/`, `project-memory/`, `diffs/`, `reviews/`, `handoffs/`, `comments/`, `bug-reports/`, `solutions/`, `Lessons/`, `agent-confession/`, `tools/` *(one-off scripts use Antigravity's session `scratch/`, never workspace `artifacts/scratch/`)*
+- `backup/` — `backup/YYYYMMDDTHHMMSSffffffZ_<topic>/` + `manifest.json` (`SHA-256`, **max `30` days** auto-pruned)
 
 ## 5. Read-Before-Touch & Lifecycle
-0. **$O(1)$ Autonomous Rehydration & Startup Checks:** On a new session or after `/compact`, read the top `3` lines of [artifacts/Conversations/README.md](./artifacts/Conversations/README.md) + [.agents/ck/context.json](./.agents/ck/context.json) ($t_0$, plus `.agents/ck/HANDOFF.md` when `status == "HANDOFF_READY"`) (~250 tokens). Act on `SessionStart` hook prompts for first-time language selection (`{{CHAT_AND_ARTIFACTS_LANGUAGE}}`) and unresolved `3–7` day bug reminders (`artifacts/bug-reports/README.md`).
-1. [.agents/rules/rules.md](./.agents/rules/rules.md) (read only the task-matched rule file) | 2. [project-tasks](./.agents/skills/project-tasks/SKILL.md) before starting project tasks | 3. [workflow-ops](./.agents/skills/workflow-ops/SKILL.md) for turn logging & checkpoints.
+0. **$O(1)$ Rehydration:** On new session or post-`/compact`, read top `3` lines of [artifacts/Conversations/README.md](./artifacts/Conversations/README.md) + [.agents/ck/context.json](./.agents/ck/context.json) (+ `.agents/ck/HANDOFF.md` if `HANDOFF_READY`) and act on `SessionStart` prompts (Setup Wizard & `3–7` day bug reminders).
+1. [.agents/rules/rules.md](./.agents/rules/rules.md) (read only task-matched rule file) | 2. [project-tasks](./.agents/skills/project-tasks/SKILL.md) | 3. [workflow-ops](./.agents/skills/workflow-ops/SKILL.md)
 
 ## 6. Hard Constraints (Don'ts)
-1. Never commit hardcoded drive letters (e.g., `C:\`, `D:\`) or absolute local paths, and enforce UTF-8 without BOM (`BOM=False`); use relative paths only (except `file:///` links in chat).
-2. Never create a new Git branch or run destructive `git reset --hard` / `git clean -f` / `git checkout -- .` unless explicitly instructed (enforced by `hooks.json`).
-3. Never edit protected source code (`{{PROTECTED_PATHS}}`), `AGENTS.md`, or `.agents/` before running Pre-Action Backup (`workflow_ops.py backup`) into `backup/YYYYMMDDTHHMMSSffffffZ_<topic>/` + `manifest.json`.
-4. Never violate project-specific domain constraints: `{{DOMAIN_CONSTRAINTS}}`.
-5. Never weaken or delete items on the Never Cut List: `{{NEVER_CUT_LIST}}` (Trust-Boundary Validation, Data-Integrity Error Handling, Security Controls, Automated Tests), and never add new code or functions unless strictly necessary — adapt or consolidate existing code for reuse, and notify the user to recommend removing any redundant or unnecessary code detected.
-6. Never truncate code or specs with placeholders like `// ... existing code ...` — write 100% complete replacements.
-7. Never read large files (`> 300` lines) whole — use search/grep + targeted line-range reads.
-8. Never write, add, or edit production code or workflow architecture without completing all `4` steps: (1) summarize atomic steps, target files, and clear Acceptance Criteria (for open-ended tasks), (2) check Conflict/Redundancy (config, data flow, params, schemas, cross-references — stop and report if found), (3) compare Pros/Cons on divergent paths and proactively propose any better approach with merit & feasibility evaluation, (4) present a clickable `ask_question` menu (`Approve` / `Cancel` or proposed choices) and await `/approve` — except: (a) automatic logging in `artifacts/` and `.agents/ck/`, (b) trivial 1–2 line low-risk fixes with explicit target (still check Conflict/Redundancy + Backup), and (c) `Post-Approval Auto-Fix` strictly inside the approved scope with zero Conflict/Redundancy.
-9. Never hide crashes with bare/broad catch-all `try-except`, never use dummy/mock values on owned code, and **strictly prohibit reward hacking** (never bypass issues or remove/relax failing conditions or tests just to force a "completion" — fix the root cause and fail fast).
-10. Never modify a shared contract, schema, API, or skill name without grepping and updating 100% of callers, tests, and cross-references.
-11. Never fabricate test/audit results — run real commands, report exact commands + exit codes, and disclose `Untested/Unreviewed Scope` honestly.
-12. Never write explanatory notes or comments inside source code — record necessary notes in `artifacts/comments/` (in `{{CHAT_AND_ARTIFACTS_LANGUAGE}}`) instead; inline exceptions are permitted only when strictly necessary and high-importance (`CRITICAL:`/`IMPORTANT:`/`SAFETY:`/`INVARIANT:` or mandatory interpreter/linter/type-checker directives).
+1. Never commit hardcoded drive letters (`C:\`, `D:\`) or absolute local paths; enforce UTF-8 `BOM=False` and relative paths (`file:///` allowed in chat only).
+2. Never create Git branches or run destructive Git resets/cleans unless explicitly instructed (blocked by `hooks.json`).
+3. Never edit protected paths (`{{PROTECTED_PATHS}}`), `AGENTS.md`, or `.agents/` before running `workflow_ops.py backup` (blocked by `hooks.json`).
+4. Never violate domain constraints: `{{DOMAIN_CONSTRAINTS}}`.
+5. Never weaken Never Cut List (`{{NEVER_CUT_LIST}}`); never add new code/functions unless strictly necessary (reuse/consolidate first; notify user to remove redundant code).
+6. Never truncate code/specs (`// ... existing code ...`) — write 100% complete replacements.
+7. Never read large files (`> 300` lines) whole — use search/grep + targeted slices.
+8. Never edit production code or workflow architecture without the `4`-step clickable `/approve` gate ([agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) §2), except logging (`artifacts/`/`.agents/ck/`), trivial 1–2 line low-risk fixes (still backup), and in-scope `Post-Approval Auto-Fix`.
+9. Never hide crashes with bare `try-except`, never mock owned code, and **strictly prohibit reward hacking** (never bypass/weaken failing checks or tests).
+10. Never change a shared contract, schema, API, or skill without grepping and updating 100% of callers/tests/references.
+11. Never fabricate test/audit results — report real commands, exit codes, and `Untested/Unreviewed Scope`.
+12. Never write explanatory notes inside source code — save notes in `artifacts/comments/` ([coding-and-safety.md](./.agents/rules/coding-and-safety.md) §2).
 
-## 7. Lean Agent Ecosystem (`4` Agents) & 2-Pool Auto-Effort Model Matrix
-| Tier / Role | File | Primary Swarm *(Claude and GPT Models)* | Fallback Swarm *(Gemini Models)* & Tier 1 YAML `model` |
-|---|---|---|---|
-| **Tier 0: In-line** | *(main chat)* | Main Chat UI Model *(default `High`; `Extra High` for heavy analysis)* | Main Chat UI Model • 1–2 line fixes / short Q&A ($\le 3$ reads) on warm KV cache |
-| **👑 @lead** | [lead.md](./.agents/agents/lead.md) | `claude-opus-5-5-high` *(or `claude-sonnet-5-5-high`)* | `gemini-pro-orchestrator-neon` / `gemini-4-neon-xhigh` • Tier 1 `pro` • Triage, `/approve`, Exclusive Dispatcher, Evidence Closure |
-| **🏗️ @builder** | [builder.md](./.agents/agents/builder.md) | `claude-sonnet-5-5-medium` *(complex/core -> `high`)* | `gemini-4-neon-medium` -> `high` / `gemini-4-hydrogen-medium` • Tier 1 `flash` • Backup + Minimal Diff + `/simplify` |
-| **🧪 @verifier** | [verifier.md](./.agents/agents/verifier.md) | `gpt-oss-120b-medium` *(RCA/critical diff -> `claude-sonnet-5-5-high`; high-risk audit -> `claude-opus-5-5-high`)* | `gemini-4-neon-low` -> `high` / `gemini-4-hydrogen-low` • Tier 1 `flash` • Read-Only Dynamic QA + Static Diff Audit |
-| **🔎 @researcher** | [researcher.md](./.agents/agents/researcher.md) | `gpt-oss-120b-medium` *(deep cross-module -> `claude-sonnet-5-5-low`)* | `gemini-4-neon-low` / `gemini-4-hydrogen-low` • Tier 1 `flash_lite` • Read-Only Codebase & Web Exploration |
+## 7. Lean Agent Ecosystem (`5` Agents)
+*Full 2-Pool Swarm Model+Effort Matrix (`Claude Models` -> `Gemini Models` with `Gemini Neon` & `Gemini Helium`) and schema rules live in [.agents/rules/agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) §4–§5.*
+- **👑 @lead** ([lead.md](./.agents/agents/lead.md) • `pro`) — Setup Wizard, Dynamic Triage, `/approve`, Exclusive Dispatcher, Evidence Closure
+- **🧭 @planner** ([planner.md](./.agents/agents/planner.md) • `pro`) — Strategy, Workflow Design, Blueprints (`U-IDs`), `/grill-me` & `/plan`
+- **🏗️ @builder** ([builder.md](./.agents/agents/builder.md) • `flash`) — Pre-Action Backup, Minimal Diff, Scripts/Prompts/Python Reports, `/simplify`
+- **🧪 @verifier** ([verifier.md](./.agents/agents/verifier.md) • `flash`, Read-Only) — Dynamic QA, Static Diff, Continuity & Python Fact-Check
+- **🔎 @researcher** ([researcher.md](./.agents/agents/researcher.md) • `flash_lite`, Read-Only) — Codebase, Docs, Trends & Raw Data Discovery
 
-> **2-Pool Quota Priority, Auto Effort & Runtime Scope:**
-> - **2 Pools Only (Argon Retired):** For Tier 2 `swarm`, prefer **`Claude and GPT Models`** (`claude-opus-5-5-{low,medium,high}`, `claude-sonnet-5-5-{low,medium,high}`, `gpt-oss-120b-medium`) and **exhaust this primary pool to `0%` first** before falling back to **`Gemini Models`** (preferring `gemini-pro-orchestrator-neon` and `gemini-4-neon-{low,medium,high,xhigh}` ahead of `gemini-4-hydrogen-*`, `gemini-4-carbon-*`, and `gemini-3.8-flash-*`). Apply **Auto Effort** (`low`/`medium`/`high`/`xhigh`) per role/task complexity on `swarm` `add` or `model` transitions; halt Auto-Swarm if fallback pool quota `< 20%`.
-> - **Schema & Runtime:** Main chat model and effort are controlled via the Antigravity UI Dropdown only (recommend `High` default, `Extra High` temporarily for heavy analysis); `swarm` uses exact Model+Effort IDs while `invoke_subagent` YAML uses `inherit`/`flash_lite`/`flash`/`pro` (10-element agent schema in [.agents/rules/agents-and-handoff.md](./.agents/rules/agents-and-handoff.md)).
-
-## 8. Modular Skills Directory (`4` Skills)
-*(`/vibe`, `/design`, `/approve`, `/code`, `/simplify`, `/test`, `/debug`, `/audit`, `/finalize`, `/compound`, `/ck`, `/handoff`, `/refactor-agents`, `/concept`, `/no-code`, `/no-detail`, `/more-detail` are Prompt Action Triggers in chat.)*
-- **Project Tasks & Objectives:** [project-tasks](./.agents/skills/project-tasks/SKILL.md)
-- **Plan, Build & Simplify:** [plan-and-build](./.agents/skills/plan-and-build/SKILL.md)
-- **Verify, RCA & Compound Learning:** [verify-and-debug](./.agents/skills/verify-and-debug/SKILL.md)
-- **Checkpoints, Logging & Self-Audit:** [workflow-ops](./.agents/skills/workflow-ops/SKILL.md)
+## 8. Modular Skills Directory (`6` Skills)
+*Prompt triggers: `/vibe`, `/design`, `/approve`, `/code`, `/simplify`, `/test`, `/debug`, `/audit`, `/finalize`, `/auto-boost`, `/auto-learn`, `/ck`, `/handoff`, `/refactor-agents`, `/concept`, `/no-code`, `/no-detail`, `/more-detail`.*
+- [project-tasks](./.agents/skills/project-tasks/SKILL.md) | [plan-and-build](./.agents/skills/plan-and-build/SKILL.md) | [verify-and-debug](./.agents/skills/verify-and-debug/SKILL.md) | [auto-boost](./.agents/skills/auto-boost/SKILL.md) | [auto-learn](./.agents/skills/auto-learn/SKILL.md) | [workflow-ops](./.agents/skills/workflow-ops/SKILL.md)
 
 ## 9. Global System Directives (0–12)
-0. **Logging & Checkpoint:** Record every completed turn in `artifacts/Conversations/YYYY-MM-DD/YYYYMMDD_conversations.md`, `README.md`, and `.agents/ck/context.json` via `workflow_ops.py log-turn`.
-1. **Zero-Mock & Truthful:** Never mock owned code; confess real limits in `artifacts/agent-confession/`.
-2. **Command Intake Review, Efficiency Alert & Self-Mistake Governance:** On receiving any user command, proactively suggest better methods or approaches if applicable, and immediately alert/object in `3` parts — **(1) evidence, (2) impact/risk, (3) valid alternatives** — if a command would cause redundancy, conflicts, or a **reduction in operational efficiency** (respecting `session-settled:` decisions); on any agent mistake, propose a preventive/rectification rule in `AGENTS.md` or `.agents/` and obtain `/approve` first.
-3. **Read-Only Audit Separation:** `@verifier` and `@researcher` never edit project files; `@verifier` reports defects back to `@lead` (never dispatches `@builder` directly).
-4. **Boundaries, Retention (`backup/` 30d vs. `artifacts/` Reference), Tool Hygiene & `/approve`:** Automatic writes are allowed only in `artifacts/` and `.agents/ck/` (plus `Post-Approval Auto-Fix` within approved scope); code/workflow edits require Constraints `6.3` & `6.8`. `backup/` is capped at **max `30` days** (auto-pruned on `backup`/`prune`). Documents under `artifacts/` are **user-managed reference materials and must NEVER be automatically deleted** (enforced by `PreToolUse` hook) — if an artifact conflicts with current operations/rules, alert the user with concrete resolution recommendations instead of deleting it. Use Antigravity's built-in session `scratch/` folder for one-off scripts instead of workspace `artifacts/scratch/` (see [.agents/rules/commands-and-tools.md](./.agents/rules/commands-and-tools.md)).
-5. **4-Pillar Sync:** Update `user-requirements/`, `project-memory/` (ADR), `Conversations/`, and `backup/` in the same turn for architectural or feature changes.
-6. **Mandatory Blueprint:** New features, modules, or workflow changes require a blueprint with stable `U-IDs` (`U1, U2...`) in `artifacts/blueprints/`.
-7. **Proposal Bundling:** Merge compatible proposals into one cohesive plan; show Pros/Cons only for divergent paths.
-8. **Relative Paths & Clean UTF-8:** Enforce `BOM=False`, relative paths only in committed files, and clean syntax via `verify_workflow.py`.
-9. **Context Quota (`> 450K`), `/compact`, `/handoff` & Clickable Command Menus:** Read `<= 300` lines; prune noisy logs; when **Context Memory exceeds `450K`**, `<CONTEXT_SUMMARY>` appears, or a chat reaches `10–12` turns (`~35` tool calls), proactively present a clickable `ask_question` menu offering **`/handoff`** (pass `--conversation-id` so the next chat references only this source conversation transcript, creating `.agents/ck/HANDOFF.md` + `artifacts/handoffs/` + starter prompt picked up by `SessionStart`), **`/compact`** (compact and stay in this window — user types `/compact` and presses `Enter`), or continuing as-is. Whenever introducing or suggesting other helpful commands, offer clickable `ask_question` options so the user can pick without typing (see [.agents/rules/agents-and-handoff.md](./.agents/rules/agents-and-handoff.md)); restore in $O(1)$ from `.agents/ck/context.json` (checkpoint/handoff status NEVER equals `/approve`).
-10. **Premise Check, >3 Failures Escalation & Anti-Reward Hacking:** After `2` failures on the same premise, **Attack the Premise**; if a task fails `3` consecutive times (never brute-force past `3` failures and never engage in reward hacking or bypass failing conditions to force completion), halt immediately and notify the user to collaborate on a solution.
-11. **Senior Dev, Reuse-First & Compound Learning:** Minimal Diff `-U1`, Reuse/Consolidate before adding new code, notify and recommend removal of redundant/unnecessary code, 100% Callers, Never Cut List, and evaluate `/compound` (`Test/Lint -> Rule -> Solution Doc`, or native `/learn`) after closing non-trivial bugs.
-12. **3-Tier Auto Triage Gate (`Tier 0–2` + `run_workflow`):**
-    - **Tier 0 In-line:** 1–2 line edits, `<= 3` reads, or concise Q&A on warm cache.
-    - **Tier 1 `invoke_subagent`:** Multi-file research (`@researcher`), long test/lint logs (`@verifier`), or `1–10` file edits (`@builder`).
-    - **Tier 2 `swarm` / `run_workflow`:** `>= 11` modified files (excluding `artifacts/`/`.agents/ck/`) or `>= 2` clearly disjoint workstreams explicitly invoke `swarm` per [plan-and-build](./.agents/skills/plan-and-build/SKILL.md) (2 pools: exhaust `Claude and GPT Models` to `0%` first -> `Gemini Models` fallback; obey the Dirty-Tree `workspace:"inherit"` Rule in `.agents/rules/rules.md`; never edit code before `/approve`); structured multi-file read/review fan-outs use `run_workflow` (see `.agents/workflows/project_fanout.py`).
+0. **Logging & Checkpoint:** Log every completed turn via `workflow_ops.py log-turn` (`artifacts/Conversations/` + Rolling `15` Checkpoints).
+1. **Zero-Mock & Truthful:** Never mock owned code; confess limits in `artifacts/agent-confession/`.
+2. **Command Intake & Efficiency Alert:** Suggest better methods on intake; object in `3` parts *(evidence, impact, alternatives)* on redundancy, conflicts, or reduced efficiency (respect `session-settled:`).
+3. **Read-Only Audit Separation:** `@verifier` and `@researcher` never edit files; defects route through `@lead`.
+4. **Boundaries & Retention:** Auto-writes allowed only in `artifacts/`/`.agents/ck/` (+ in-scope Auto-Fix); `backup/` max `30` days; **never auto-delete `artifacts/`** ([commands-and-tools.md](./.agents/rules/commands-and-tools.md)).
+5. **4-Pillar Sync:** Update `user-requirements/`, `project-memory/` (ADR), `Conversations/`, and `backup/` in the same turn for architectural changes.
+6. **Mandatory Blueprint:** New features/workflow changes require a `U-ID` blueprint under `artifacts/blueprints/`.
+7. **Proposal Bundling:** Merge compatible ideas into one plan; show Pros/Cons only for divergent paths.
+8. **Clean UTF-8 & Relative Paths:** Enforce Constraint `6.1` via `verify_workflow.py`.
+9. **Context Quota (`> 450K`), `/handoff` & Clickable Menus:** Slice-read `<= 300` lines; at `> 450K` / `10–12` turns / `<CONTEXT_SUMMARY>`, offer clickable `/handoff` (`--conversation-id`) vs. native `/compact` (`Enter`), and use clickable menus when suggesting commands ([agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) §3).
+10. **Premise Check, `> 3` Failures (`/boost`) & Anti-Reward Hacking:** Attack the Premise at $N=2$; if unresolved after `3` attempts, halt, summarize blockers, and recommend invoking native **`/boost`** (`Enter`).
+11. **Reuse-First & `auto-learn`:** Reuse/consolidate first, alert on redundant code, and suggest [auto-learn](./.agents/skills/auto-learn/SKILL.md) on recurring fixes or rule modifications (propose for `/approve`).
+12. **3-Tier Auto Triage (`Tier 0–2` + `auto-boost`):** **Tier 0** (1–2 lines / `<= 3` reads); **Tier 1** (`1–10` files via `invoke_subagent` — trigger/suggest [auto-boost](./.agents/skills/auto-boost/SKILL.md) on complex problems or persistent bugs); **Tier 2** (`>= 11` files or `>= 2` disjoint workstreams via `swarm` per [agents-and-handoff.md](./.agents/rules/agents-and-handoff.md) §5 & Dirty-Tree `workspace:"inherit"` rule in [rules.md](./.agents/rules/rules.md); multi-file read fan-outs via `run_workflow`).

@@ -282,10 +282,12 @@ def handle_session_start(
 
     if _needs_first_time_language_setup(root):
         parts.append(
-            f"[First-Time Setup — Language Selection] {CHAT_LANG_PLACEHOLDER} is not configured yet. "
-            "Before proceeding with other tasks, present a clickable ask_question menu asking the user to choose "
-            "their preferred language for chat replies and artifacts/ (e.g., English, Thai, Japanese, Chinese, or Other), "
-            'then apply it with: python .agents/scripts/workflow_ops.py set-language --lang "<Language>".'
+            f"[First-Time Setup — Initial Setup Wizard] {CHAT_LANG_PLACEHOLDER} / initial preferences are not configured yet. "
+            "Before proceeding with other tasks, present ONE clickable ask_question wizard with 3 questions: "
+            "(1) Preferred language for chat replies and artifacts/ (English, Thai, Japanese, Chinese, or Other), "
+            "(2) Workflow profile based on task nature (1. Coding | 2. Visual & Video | 3. Docs & Data Analysis | 4. All-in-one), and "
+            "(3) Optional: Save code-editing .diff documents under artifacts/diffs/ (Yes / No). "
+            'Apply all choices in one command: python .agents/scripts/workflow_ops.py setup --lang "<Language>" --profile <coding|visual-video|docs-data|all-in-one> --save-diff <on|off>.'
         )
 
     stale_bugs = _find_stale_recent_bug_reports(root, today=today)
