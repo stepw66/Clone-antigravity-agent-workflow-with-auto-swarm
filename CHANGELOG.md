@@ -10,7 +10,39 @@
 
 All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are documented in this file in reverse chronological order.
 
-### 2026-12-20 — Code Simplification & Fresh Verification Guardrails + Always-Include `ask_question` Rule
+### [v1.8.0] — 2026-12-23 — Lean `AGENTS.md` (-57%), Persistent Task Following, 9-Risk AI Safety & Security Hardening (Fixes Issues #1–#11)
+
+#### Added
+- **Persistent Task Following (`workflow_ops.py task` & `SessionStart`):** Added `workflow_ops.py task <add|update|list|done>` writing structured progress, blockers, and next steps to `.agents/ck/tasks.json`, and updated `workflow_hooks.py` (`SessionStart`) to surface active `in_progress`/`blocked` tasks automatically alongside `update_steps`/`update_focus` (zero redundancy with Antigravity Harness).
+- **9-Risk AI Safety Guardrails (`.agents/rules/ai-safety-guardrails.md`):** Added an on-demand safety matrix covering Hallucinations, Harmful Bias, Data Leakage, Prompt Injection (external content treated strictly as data, never instructions), Data Poisoning, Model Drift, Over-Reliance, Excessive Agency, and Resource Overuse, clearly distinguishing Hook/Code-Enforced vs. Prompt-Enforced controls.
+- **Automated Release Verification & SHA-256 Checksums (`.github/workflows/release.yml`):** Added a tag-triggered (`v*`) release workflow that verifies `install.py`'s `REPO_VERSION` matches the release tag, runs `verify_workflow.py` + unit tests, and publishes a deterministic ZIP archive alongside `SHA256SUMS.txt`.
+
+#### Changed
+- **Lean `AGENTS.md` (`14,063 B` -> `<= 6,500 B`, ~55%–60% Reduction):** Lowered `AGENTS_MD_BYTE_BUDGET` in `verify_workflow.py` from `24,000` to `8,000` bytes; moved the full `5`-Agent catalog, `6`-Skill catalog, Directory Map, Triage details, and Domain Default Stacks into `.agents/rules/rules.md` (loaded on-demand) while preserving all `{{...}}` placeholders and `4`-profile setup compatibility.
+- **Upgraded `auto-learn` (`.agents/skills/auto-learn/SKILL.md`):** Expanded `auto-learn` to support `3` explicit modes (`Test/Linter`, `Rule Draft`, and `New Skill Scaffold` with Agent YAML registration to prevent `orphan_skills`), checking existing files and Harness capabilities first and requiring clickable `/approve` before editing.
+
+#### Fixed (Security & Reliability Hardening — Issues #1–#11)
+- **Installer Safety & Release Pinning (`install.py` — `#1`, `#8`):** Preserved existing user files inside `artifacts/` via non-destructive merge (even with `--force`), expanded pre-install conflict checks across all overwritten `WORKFLOW_ITEMS`, handled symlinks safely before removal, pinned `REPO_ZIP_URL` to immutable tag `refs/tags/v1.8.0.zip` (`REPO_VERSION = "v1.8.0"`), enforced `https://`-only URLs, bounded download/extraction size & file counts (rejecting zip symlinks), added `--sha256` checksum verification, and replaced brittle `hooks.json` string patching with JSON parsing + Python `>= 3.10` version checks.
+- **Backup Isolation, Rollback Integrity & Output Containment (`workflow_ops.py` — `#3`, `#4`, `#6`, `#10`):** Stored backup payloads under `backup_dir/files/<rel_path>` to prevent `manifest.json` and path-flattening collisions; enforced mandatory 64-hex SHA-256, `backup_file` containment, and symlink-safe rollback; constrained `diff --output` and `inspect --report` inside `repo_root` (never overwriting protected paths); validated `--conversation-id`; and fixed `setup --lang` re-runs & `AGENTS.md` meta-text preservation plus `--src-dir` protected-prefix persistence.
+- **Hook Guardrails & Anti-Prompt-Injection (`workflow_hooks.py` — `#5`, `#7`, `#2`):** Normalized Git global flags and command chains (`-C`, `--force`, `--force-create`, `--orphan`, `restore`, `cd artifacts && rm`, `find -delete`), made `pre-tool` fail-closed on malformed/missing inputs or out-of-root paths, added `.agents/templates/` and `context.json` `protected_prefixes`, required fresh SHA-256/`absent` verification in `_has_today_backup`, sanitized untrusted `SessionStart` fields (`context.json`, `bug-reports/README.md`, `tasks.json`) with untrusted-data framing + contained `active_handoff`, and clarified `PreToolUse` / Turbo Mode security boundaries in `README.md`, `MANUAL_EN.md`, `MANUAL_TH.md`, and `AGENTS.md`.
+- **Verifier & Workflow Template Bounds (`verify_workflow.py`, `project_fanout.py` — `#6`, `#9`, `#11`):** Whitelisted `conversation://` links, flagged committed `file://` links and POSIX absolute paths, audited `install.py` and `.agents/ck/*.json` for BOM/JSON validity, added explicit `.agents/hooks.json` presence/enabled checks, and enforced `max_items`/`model_tier`/`target_glob` bounds and non-dict `parallel()` result handling in `project_fanout.py`.
+
+#### Affected Releases & Resolution Matrix (`#1`–`#11`)
+| Issue | Origin Release(s) | Affected Releases | Fixed In |
+| :---: | :--- | :--- | :---: |
+| `#1`, `#8` | `v1.3.0` (`e207de9`) | `v1.3.0` – `v1.7.0` | **`v1.8.0`** |
+| `#2` | `v1.0.0` (`8ecfe08`), `v1.4.0` (`f5727c9`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#3`, `#11` | `v1.0.0` (`8ecfe08`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#4` | `v1.2.0` (`4a80ed8`) | `v1.2.0` – `v1.7.0` | **`v1.8.0`** |
+| `#5` | `v1.0.0` (`F-06/08/09`), `v1.2.0` (`F-05`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#6` | `v1.5.0` (`4aad674`) | `v1.5.0` – `v1.7.0` | **`v1.8.0`** |
+| `#7` | `v1.0.0` (`8ecfe08`/`c649b95`), `v1.1.0` (`c604dce`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#9` | `v1.0.0` (`8ecfe08`), `v1.3.0` (`e207de9`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#10` | `v1.0.0` (`run_diff`), `v1.2.0` (`run_inspect`), `v1.6.0` (`run_setup`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+
+---
+
+### [v1.7.0] — 2026-12-20 — Code Simplification & Fresh Verification Guardrails + Always-Include `ask_question` Rule
 
 #### Changed
 - **Code Simplification & Hidden-Coupling Guardrails (`plan-and-build/SKILL.md`):** Enhanced `/simplify` Quality and Verification rules to prohibit disguising logic in fake config/JSON/DSL to appear smaller, require checking hidden coupling (`import` side-effects, runtime registration, string-referenced config/data) before deleting dead code, enforce **`Behavior > Performance > Size`** priority (allow localized growth during bug fixes without dropping features, stop size-only optimization immediately once behavior checks pass), and require re-running targeted checks after any simplification.
@@ -20,7 +52,7 @@ All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are docume
 
 ---
 
-### 2026-12-19 — Initial Setup Wizard (4 Task Profiles + Optional `.diff`), `@planner`, `auto-boost` & `auto-learn`, `Gemini Helium` Model Matrix & Slim `AGENTS.md`
+### [v1.6.0] — 2026-12-19 — Initial Setup Wizard (4 Task Profiles + Optional `.diff`), `@planner`, `auto-boost` & `auto-learn`, `Gemini Helium` Model Matrix & Slim `AGENTS.md`
 
 #### Added
 - **Interactive Initial Setup Wizard (`workflow_ops.py setup` & `SessionStart`):** Replaced the single language prompt with a 1-shot 3-question clickable `ask_question` wizard on first launch:
@@ -45,40 +77,40 @@ All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are docume
 
 ---
 
-### 2026-12-18 — Source Conversation ID in `/handoff`, `> 450K` Trigger & Auto Checkpoint Docs (`4aad674`)
+### [v1.5.0] — 2026-12-18 — Source Conversation ID in `/handoff`, `> 450K` Trigger & Auto Checkpoint Docs (`4aad674` .. `9913e0c`)
 - Added `--conversation-id` / `source_conversation_id` support to `workflow_ops.py` (`handoff`, `log-turn`, `save_checkpoint`) and `SessionStart` hook (`workflow_hooks.py`) so new chat windows reference only the source conversation transcript (`conversation://<id>`).
 - Added proactive `> 450K` Context Memory `/handoff` guidance and detailed **Auto Checkpoint** documentation in [README.md](./README.md), [MANUAL_EN.md](./MANUAL_EN.md), and [MANUAL_TH.md](./MANUAL_TH.md).
 
 ---
 
-### 2026-12-17 — Customization Guide & Turbo Mode Tip (`f5727c9`)
+### [v1.4.0] — 2026-12-17 — Customization Guide & Turbo Mode Tip (`f5727c9`)
 - Added Section 6 to [MANUAL_EN.md](./MANUAL_EN.md) and [MANUAL_TH.md](./MANUAL_TH.md) covering how to add custom Agents (10-element schema), Rules, Restrictions (prompt-level vs. deterministic `workflow_hooks.py` guards), and Skills.
 - Added the **Turbo Mode** recommendation in [README.md](./README.md) and manuals to cut repetitive terminal-approval popups while keeping `/approve` and `PreToolUse` safety hooks active.
 
 ---
 
-### 2026-12-16 — Zero-Dependency Auto-Installer (`install.py`) & Governance Upgrades (`e207de9`, `1dd951b`, `c5e0e0e`)
+### [v1.3.0] — 2026-12-16 — Zero-Dependency Auto-Installer (`install.py`) & Governance Upgrades (`e207de9`, `1dd951b`, `c5e0e0e`)
 - Added zero-dependency [install.py](./install.py) (Pure Python 3.10+ Stdlib, Zip-Slip protection, safe non-overwrite guard for `AGENTS.md`/`.agents/`, preserves existing `README.md`/`LICENSE`/`.git`, updates `.gitignore`, auto-adjusts `python3` in `hooks.json` on macOS/Linux, runs `verify_workflow.py`) and 1-step Antigravity chat auto-install prompt.
 - Removed duplicate schedule template (`33` -> `30` placeholders) in favor of native `/schedule` and `/automation`.
 - Strengthened 4 governance rules: Command Intake Review & Operational Efficiency Alert, Strict Reuse-First / Consolidate-Before-Create & Redundant Code Alert, Anti-Reward Hacking, and `> 3` Failures Collaboration Escalation.
 
 ---
 
-### 2026-11-27 — 2-Pool Auto-Swarm Alignment, Expanded CLI (`rollback`/`prune`/`inspect`) & Safety Hooks (`8413a7c`, `4a80ed8`)
+### [v1.2.0] — 2026-11-27 — 2-Pool Auto-Swarm Alignment, Expanded CLI (`rollback`/`prune`/`inspect`) & Safety Hooks (`8413a7c`, `4a80ed8`)
 - Added `rollback` (`dry-run` + `SHA-256` verification), `prune` (auto-deletes `backup/` older than `30` days; never touches `artifacts/`), and `inspect` (`quick` / `full` / `tools-only` + `--tool`) to `workflow_ops.py`.
 - Added deterministic `PreToolUse` guards in `workflow_hooks.py` blocking unauthorized Git branch creation, destructive Git commands (`reset --hard`, `clean -f`, `checkout -- .`), and automatic deletion of `artifacts/`.
 - Standardized Tier 2 Auto-Swarm threshold at `>= 11` modified files or `>= 2` disjoint workstreams with Dirty-Tree `workspace:"inherit"` safety, and clarified native `/compact` usage (`Enter`).
 
 ---
 
-### 2026-11-25 — Task-Based Rules, Clickable Menus, Bug Reminders & First-Time Language Setup (`84e8991`, `c604dce`)
+### [v1.1.0] — 2026-11-25 — Task-Based Rules, Clickable Menus, Bug Reminders & First-Time Language Setup (`84e8991`, `c604dce`)
 - Split `.agents/rules/` into `4` task-based rule files (`rules.md`, `coding-and-safety.md`, `commands-and-tools.md`, `agents-and-handoff.md`).
 - Added clickable `ask_question` menus for `/approve`, `/handoff` vs. `/compact`, and command recommendations, plus `SessionStart` `3–7` day unresolved bug reminders and `set-language` onboarding.
 - Added plain-language overview, Mini Glossary, and Goal-to-Command cheat sheet for non-programmers in [README.md](./README.md) and manuals.
 
 ---
 
-### 2026-11-20 — Initial Starter Kit Release (`50e7407` .. `7cbd836`)
+### [v1.0.0] — 2026-11-20 — Initial Starter Kit Release (`50e7407` .. `7cbd836`)
 - Launched the portable Antigravity Agent Workflow starter kit with `AGENTS.md`, `4` core agents, `4` skills, `hooks.json`, pure-Python `workflow_ops.py`/`workflow_hooks.py`/`verify_workflow.py`, Rolling `15` Checkpoints with monotonic ISO 8601 / RFC 3339 UTC microsecond timestamps, `/handoff`, GitHub Actions CI, bilingual docs (`README.md`, `CONTRIBUTING.md`, `MANUAL_EN.md`, `MANUAL_TH.md`), and sponsor links.
 
 ---
@@ -87,7 +119,39 @@ All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are docume
 
 บันทึกการเปลี่ยนแปลงสำคัญทั้งหมดของโปรเจกต์ **Antigravity Agent Workflow with Auto-Swarm** เรียงจากรุ่นล่าสุดลงไปครับ
 
-### 2026-12-20 — ยกระดับเกณฑ์ย่อโค้ดและการทดสอบรอบใหม่ + กฎแนบ `ask_question` ทุกครั้งที่เสนอทางเลือก
+### [v1.8.0] — 2026-12-23 — ย่อ `AGENTS.md` (-57%), ระบบ Task Following, เกราะ AI Safety 9 ด้าน และยกระดับความปลอดภัยครบ Issues #1–#11
+
+#### เพิ่มเติม (Added)
+- **ระบบติดตามงานข้ามเซสชัน (`workflow_ops.py task` & `SessionStart`):** เพิ่มคำสั่ง `workflow_ops.py task <add|update|list|done>` บันทึกสถานะ เปอร์เซ็นต์ความคืบหน้า ตัวติดขัด และขั้นถัดไปลง `.agents/ck/tasks.json` พร้อมให้ฮุค `SessionStart` แจ้งงานค้าง (`in_progress`/`blocked`) อัตโนมัติ ทำงานร่วมกับ `update_steps`/`update_focus` ของ Antigravity Harness โดยไม่ซ้ำซ้อน
+- **เกราะป้องกันความเสี่ยง AI ครบ `9` ด้าน (`.agents/rules/ai-safety-guardrails.md`):** เพิ่มตารางป้องกัน Hallucinations, Harmful Bias, Data Leakage, Prompt Injection (ถือข้อมูลภายนอกเป็น Data ไม่ใช่ Instructions), Data Poisoning, Model Drift, Over-Reliance, Excessive Agency และ Resource Overuse โดยแยกชัดระหว่างสิ่งที่บังคับด้วย Hook/Code กับกฎ Prompt
+- **เวิร์กโฟลว์ตรวจและสร้าง SHA-256 Checksums อัตโนมัติเมื่อออก Release (`.github/workflows/release.yml`):** ทำงานเมื่อ push แท็ก `v*` เพื่อยืนยันว่า `REPO_VERSION` ใน `install.py` ตรงกับแท็กรุ่น, รัน `verify_workflow.py` + Unit Tests, และสร้างไฟล์ ZIP + `SHA256SUMS.txt` แนบกับ GitHub Release อัตโนมัติ
+
+#### เปลี่ยนแปลง (Changed)
+- **ย่อ `AGENTS.md` (`14,063 B` -> `<= 6,500 B`, ลดลงกว่า `55%`):** ลดเพดาน `AGENTS_MD_BYTE_BUDGET` ใน `verify_workflow.py` จาก `24,000` เหลือ `8,000` bytes โดยย้ายสารบัญ `5` Agents, `6` Skills, Directory Map, Triage และ Default Tech Stacks ไปไว้ใน `.agents/rules/rules.md` (โหลดเฉพาะเมื่อต้องใช้) โดยคง Placeholder `{{...}}` และการทำงานของโปรไฟล์ทั้ง `4` แบบครบ 100%
+- **อัปเกรด `auto-learn` (`.agents/skills/auto-learn/SKILL.md`):** รองรับครบ `3` โหมด (`Test/Linter`, `Rule Draft`, และ `New Skill Scaffold` พร้อมผูก Agent YAML กัน `orphan_skills`) ตรวจ Zero-Redundancy กับไฟล์เดิมและ Harness และบังคับขอ `/approve` ผ่าน `ask_question` ทุกครั้ง
+
+#### แก้ไขบั๊กและยกระดับความปลอดภัย (Fixed — Issues #1–#11)
+- **ความปลอดภัยตัวติดตั้งและตรึงรุ่น Release (`install.py` — `#1`, `#8`):** เปลี่ยนการติดตั้ง `artifacts/` เป็น Non-Destructive Merge (ไม่ลบไฟล์เดิมของผู้ใช้แม้ใส่ `--force`), ขยายการตรวจไฟล์ชนครอบคลุมทุก `WORKFLOW_ITEMS`, จัดการ symlink อย่างปลอดภัย, ตรึง `REPO_ZIP_URL` ไปที่แท็ก `refs/tags/v1.8.0.zip` (`REPO_VERSION = "v1.8.0"`), บังคับลิงก์ `https://`, จำกัดขนาดดาวน์โหลด/แตก ZIP และปฏิเสธ zip symlink, เพิ่ม `--sha256`, และเปลี่ยนการแพตช์ `hooks.json` เป็น JSON parser + ตรวจ Python `>= 3.10`
+- **ความถูกต้องของ Backup/Rollback และขอบเขตไฟล์ผลลัพธ์ (`workflow_ops.py` — `#3`, `#4`, `#6`, `#10`):** แยกไฟล์สำรองไว้ใต้ `backup_dir/files/<rel_path>` กันชนชื่อ `manifest.json`, บังคับตรวจ SHA-256 64-hex และกัก `backup_file`/symlink ใน `rollback`, กัก `diff --output` และ `inspect --report` ให้อยู่ใน `repo_root` และห้ามทับไฟล์ Protected, ตรวจรูปแบบ `--conversation-id`, และแก้ `setup --lang` รันซ้ำไม่ desync พร้อมเพิ่ม `--src-dir`
+- **เกราะฮุคและการกัน Prompt Injection (`workflow_hooks.py` — `#5`, `#7`, `#2`):** Normalize Git global flags และ command chains, ปรับ `pre-tool` เป็น fail-closed เมื่อ JSON พัง/arg หาย/path ออกนอก repo, เพิ่ม `.agents/templates/` และ `protected_prefixes` จาก `context.json`, ตรวจความสดใหม่ด้วย SHA-256/`absent` ใน `_has_today_backup`, sanitize ข้อมูลจาก `context.json`/`bug-reports/README.md`/`tasks.json` พร้อมกรอบ `<repo_context_data untrusted="true">` และกัก `active_handoff`, รวมถึงปรับคำอธิบายขอบเขต `PreToolUse`/Turbo Mode ในเอกสารให้ตรงความจริง
+- **ตัวตรวจเวิร์กโฟลว์และเทมเพลต Fan-out (`verify_workflow.py`, `project_fanout.py` — `#6`, `#9`, `#11`):** รองรับลิงก์ `conversation://`, จับลิงก์ `file://` และ POSIX absolute path, ตรวจ BOM/JSON ใน `install.py` และ `.agents/ck/*.json`, บังคับตรวจ `.agents/hooks.json` และ guard hook, รวมถึงตรวจขอบเขต `max_items`/`model_tier`/`target_glob` และกันแครช non-dict ใน `project_fanout.py`
+
+#### ตารางรุ่นที่ได้รับผลกระทบและรุ่นที่แก้ไข (`#1`–`#11`)
+| Issue | Release ต้นกำเนิด | ช่วงรุ่นที่ได้รับผลกระทบ | แก้ไขในรุ่น |
+| :---: | :--- | :--- | :---: |
+| `#1`, `#8` | `v1.3.0` (`e207de9`) | `v1.3.0` – `v1.7.0` | **`v1.8.0`** |
+| `#2` | `v1.0.0` (`8ecfe08`), `v1.4.0` (`f5727c9`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#3`, `#11` | `v1.0.0` (`8ecfe08`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#4` | `v1.2.0` (`4a80ed8`) | `v1.2.0` – `v1.7.0` | **`v1.8.0`** |
+| `#5` | `v1.0.0` (`F-06/08/09`), `v1.2.0` (`F-05`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#6` | `v1.5.0` (`4aad674`) | `v1.5.0` – `v1.7.0` | **`v1.8.0`** |
+| `#7` | `v1.0.0` (`8ecfe08`/`c649b95`), `v1.1.0` (`c604dce`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#9` | `v1.0.0` (`8ecfe08`), `v1.3.0` (`e207de9`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+| `#10` | `v1.0.0` (`run_diff`), `v1.2.0` (`run_inspect`), `v1.6.0` (`run_setup`) | `v1.0.0` – `v1.7.0` | **`v1.8.0`** |
+
+---
+
+### [v1.7.0] — 2026-12-20 — ยกระดับเกณฑ์ย่อโค้ดและการทดสอบรอบใหม่ + กฎแนบ `ask_question` ทุกครั้งที่เสนอทางเลือก
 
 #### ปรับปรุง (Changed)
 - **เกณฑ์ย่อโค้ดและตรวจการผูกโยงซ่อนเร้น (`plan-and-build/SKILL.md`):** เสริมกฎใน `/simplify` ห้ามย้ายตรรกะไปซ่อนใน Config/JSON/DSL ปลอมเพื่อหลอกว่าโค้ดสั้นลง, ให้ตรวจการผูกโยงซ่อนเร้น (`import` side-effects, runtime registration, ไฟล์ config/data ที่อ้างผ่านสตริง) ก่อนลบ Dead Code, ยึดลำดับความสำคัญ **`Behavior > Performance > Size`** (ยอมให้โค้ดยาวขึ้นเฉพาะจุดระหว่างแก้บั๊กได้โดยไม่ตัดฟีเจอร์ และหยุด size-only optimization ทันทีเมื่อพฤติกรรมผ่านครบ), และรันตรวจใหม่หลังย่อโค้ดทุกครั้ง
@@ -97,7 +161,7 @@ All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are docume
 
 ---
 
-### 2026-12-19 — ตัวช่วยตั้งค่าเริ่มต้น (4 สายงาน + ตัวเลือก `.diff`), เอเจนต์ `@planner`, สกิล `auto-boost` & `auto-learn`, โมเดล `Gemini Helium` และลดขนาด `AGENTS.md`
+### [v1.6.0] — 2026-12-19 — ตัวช่วยตั้งค่าเริ่มต้น (4 สายงาน + ตัวเลือก `.diff`), เอเจนต์ `@planner`, สกิล `auto-boost` & `auto-learn`, โมเดล `Gemini Helium` และลดขนาด `AGENTS.md`
 
 #### เพิ่มเติม (Added)
 - **ตัวช่วยตั้งค่าเริ่มต้นแบบโต้ตอบ (`workflow_ops.py setup` & `SessionStart`):** ขยายเมนูต้อนรับครั้งแรกให้เป็น **1 เมนูคลิก `ask_question` ครบ 3 คำถาม**:
@@ -122,38 +186,38 @@ All notable changes to **Antigravity Agent Workflow with Auto-Swarm** are docume
 
 ---
 
-### 2026-12-18 — แนบ Source Conversation ID ใน `/handoff`, เกณฑ์ `> 450K` และคู่มือ Auto Checkpoint (`4aad674`)
+### [v1.5.0] — 2026-12-18 — แนบ Source Conversation ID ใน `/handoff`, เกณฑ์ `> 450K` และคู่มือ Auto Checkpoint (`4aad674` .. `9913e0c`)
 - เพิ่ม `--conversation-id` / `source_conversation_id` ใน `workflow_ops.py` (`handoff`, `log-turn`, `save_checkpoint`) และฮุค `SessionStart` (`workflow_hooks.py`) เพื่อให้แชตใหม่อ้างอิงเฉพาะแชตต้นทาง (`conversation://<id>`)
 - เพิ่มเกณฑ์แจ้งเตือนเริ่ม `/handoff` เมื่อ Context Memory เกิน `450K` และคำอธิบายระบบ **Auto Checkpoint** ใน [README.md](./README.md), [MANUAL_EN.md](./MANUAL_EN.md) และ [MANUAL_TH.md](./MANUAL_TH.md)
 
 ---
 
-### 2026-12-17 — คู่มือปรับแต่งเวิร์กโฟลว์และคำแนะนำเปิด Turbo Mode (`f5727c9`)
+### [v1.4.0] — 2026-12-17 — คู่มือปรับแต่งเวิร์กโฟลว์และคำแนะนำเปิด Turbo Mode (`f5727c9`)
 - เพิ่มหมวดที่ 6 ใน [MANUAL_EN.md](./MANUAL_EN.md) และ [MANUAL_TH.md](./MANUAL_TH.md) อธิบายวิธีเพิ่ม Agent (สคีมา 10 องค์ประกอบ), กฎ (Rules), ข้อห้าม (ระดับ Prompt และระดับฮุค `workflow_hooks.py`), และ Skill
 - เพิ่มคำแนะนำเปิด **Turbo Mode** ใน [README.md](./README.md) และคู่มือเพื่อลดป๊อปอัปขออนุมัติซ้ำซ้อนโดยคง `/approve` และฮุค `PreToolUse` ไว้ครบ
 
 ---
 
-### 2026-12-16 — ตัวติดตั้งอัตโนมัติ `install.py` และยกระดับกฎกำกับดูแล 4 ข้อ (`e207de9`, `1dd951b`, `c5e0e0e`)
+### [v1.3.0] — 2026-12-16 — ตัวติดตั้งอัตโนมัติ `install.py` และยกระดับกฎกำกับดูแล 4 ข้อ (`e207de9`, `1dd951b`, `c5e0e0e`)
 - เพิ่มตัวติดตั้งอัตโนมัติ [install.py](./install.py) (Pure Python 3.10+ Stdlib, กัน Zip-Slip, กันเขียนทับ `AGENTS.md`/`.agents/`, ไม่ทับ `README.md`/`LICENSE`/`.git` ของผู้ใช้, อัปเดต `.gitignore`, ปรับ `python3` ใน `hooks.json` บน Mac/Linux, รัน `verify_workflow.py`) และข้อความคัดลอกวางติดตั้งในแชต Antigravity
 - ตัดเทมเพลตตั้งเวลาที่ซ้ำซ้อน (`33` → `30` Placeholders) โดยให้ใช้ `/schedule` และ `/automation` ของแอปโดยตรง
 - ยกระดับกฎ 4 ข้อ: คัดกรองคำสั่งและเตือนลดประสิทธิภาพ, Reuse-First และแจ้งลบโค้ดซ้ำซ้อน, ห้าม Reward Hacking, และหยุดปรึกษาเมื่อพลาดครบ `3` รอบ
 
 ---
 
-### 2026-11-27 — จัดระเบียบ 2 พูล Swarm, คำสั่ง `rollback`/`prune`/`inspect` และฮุคป้องกันอันตราย (`8413a7c`, `4a80ed8`)
+### [v1.2.0] — 2026-11-27 — จัดระเบียบ 2 พูล Swarm, คำสั่ง `rollback`/`prune`/`inspect` และฮุคป้องกันอันตราย (`8413a7c`, `4a80ed8`)
 - เพิ่มคำสั่ง `rollback` (`dry-run` + ตรวจ `SHA-256`), `prune` (ล้าง `backup/` เกิน `30` วันอัตโนมัติ ไม่แตะ `artifacts/`), และ `inspect` (`quick` / `full` / `tools-only` + `--tool`) ใน `workflow_ops.py`
 - เพิ่มฮุค `PreToolUse` ใน `workflow_hooks.py` บล็อกการสร้าง Git Branch โดยพลการ, คำสั่ง Git ล้างงานถาวร (`reset --hard`, `clean -f`, `checkout -- .`), และคำสั่งลบ `artifacts/` อัตโนมัติ
 - กำหนดเกณฑ์ Tier 2 Auto-Swarm ที่ `>= 11` ไฟล์หรือ `>= 2` สายอิสระพร้อมกฎ Dirty Tree (`workspace:"inherit"`) และระบุชัดว่า `/compact` เป็นคำสั่งระดับ UI ที่ต้องพิมพ์แล้วกด `Enter`
 
 ---
 
-### 2026-11-25 — กฎแยกตามประเภทงาน, เมนูคลิก, เตือนบั๊กค้าง 3–7 วัน และเลือกภาษาครั้งแรก (`84e8991`, `c604dce`)
+### [v1.1.0] — 2026-11-25 — กฎแยกตามประเภทงาน, เมนูคลิก, เตือนบั๊กค้าง 3–7 วัน และเลือกภาษาครั้งแรก (`84e8991`, `c604dce`)
 - แยก `.agents/rules/` เป็น `4` ไฟล์ตามประเภทงาน (`rules.md`, `coding-and-safety.md`, `commands-and-tools.md`, `agents-and-handoff.md`)
 - เพิ่มเมนูคลิก `ask_question` สำหรับ `/approve`, `/handoff` คู่ `/compact`, และการแนะนำคำสั่ง พร้อมระบบเตือนบั๊กค้าง `3–7` วันตอน `SessionStart` และขั้นตอนเลือกภาษาครั้งแรก (`set-language`)
 - ปรับ [README.md](./README.md) และคู่มือให้อ่านง่ายสำหรับคนไม่เขียนโค้ด พร้อม Mini Glossary และตารางลัด Goal-to-Command
 
 ---
 
-### 2026-11-20 — เผยแพร่ชุดเริ่มต้นรุ่นแรก (`50e7407` .. `7cbd836`)
+### [v1.0.0] — 2026-11-20 — เผยแพร่ชุดเริ่มต้นรุ่นแรก (`50e7407` .. `7cbd836`)
 - เปิดตัวชุด Starter Kit พร้อม `AGENTS.md`, เอเจนต์แกนหลัก `4` บทบาท, `4` สกิล, `hooks.json`, สคริปต์ Python มาตรฐาน, Rolling `15` Checkpoints ด้วยเวลา ISO 8601 / RFC 3339 UTC ระดับไมโครวินาที, `/handoff`, GitHub Actions CI, เอกสาร 2 ภาษา (`README.md`, `CONTRIBUTING.md`, `MANUAL_EN.md`, `MANUAL_TH.md`), และช่องทางสนับสนุนโปรเจกต์

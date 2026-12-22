@@ -4,26 +4,44 @@
 
 from pathlib import Path
 
+ALLOWED_MODEL_TIERS = ("inherit", "flash_lite", "flash", "pro")
+MIN_ITEMS = 1
+MAX_ITEMS = 50
+
 target_glob = args.get("target_glob", "{{WORKFLOW_TARGET_GLOB}}")
 objective = args.get(
     "objective",
     "Audit each file against {{PROJECT_OBJECTIVE}}, Never Cut List, and error-handling invariants.",
 )
-max_items = int(args.get("max_items", 12))
-model_tier = args.get("model_tier", "flash")
+raw_max_items = args.get("max_items", 12)
+if isinstance(raw_max_items, bool) or not isinstance(raw_max_items, (int, str)):
+    raise ValueError(f"max_items must be an integer between {MIN_ITEMS} and {MAX_ITEMS}.")
+try:
+    max_items = int(raw_max_items)
+except ValueError as exc:
+    raise ValueError(f"max_items must be an integer between {MIN_ITEMS} and {MAX_ITEMS}.") from exc
+if not (MIN_ITEMS <= max_items <= MAX_ITEMS):
+    raise ValueError(f"max_items={max_items} out of bounds [{MIN_ITEMS}, {MAX_ITEMS}].")
+
+model_tier = str(args.get("model_tier", "flash"))
+if model_tier not in ALLOWED_MODEL_TIERS:
+    raise ValueError(f"Invalid model_tier '{model_tier}'. Expected one of: {', '.join(ALLOWED_MODEL_TIERS)}.")
 
 phase("Discover Targets")
-root = Path(WORKSPACES[0]) if WORKSPACES else Path(".")
-if "{{" in target_glob:
+root = (Path(WORKSPACES[0]) if WORKSPACES else Path(".")).resolve()
+if not isinstance(target_glob, str) or not target_glob.strip() or "{{" in target_glob:
     raise ValueError(
-        "Unfilled placeholder in target_glob. Pass Args={'target_glob': 'src/**/*.py'} "
+        "Unfilled or invalid target_glob. Pass Args={'target_glob': 'src/**/*.py'} "
         "or replace {{WORKFLOW_TARGET_GLOB}} in .agents/workflows/project_fanout.py."
     )
+glob_path = Path(target_glob)
+if glob_path.is_absolute() or target_glob.startswith(("/", "\\")) or ".." in glob_path.parts:
+    raise ValueError(f"Refusing target_glob outside workspace root: {target_glob}")
 
 matched = sorted(
-    p.relative_to(root).as_posix()
+    p.resolve().relative_to(root).as_posix()
     for p in root.glob(target_glob)
-    if p.is_file()
+    if p.is_file() and p.resolve().is_relative_to(root)
 )[:max_items]
 
 log(f"Matched {len(matched)} file(s) for glob '{target_glob}' (cap={max_items})")
@@ -59,11 +77,25 @@ else:
     )
 
     phase("Aggregate Summary")
-    flagged = [r for r in results if r.get("status") == "FINDINGS"]
-    log(f"Completed {len(results)} file review(s); {len(flagged)} file(s) with findings.")
+    valid_results = []
+    failed_items = []
+    for idx, r in enumerate(results):
+        rel_path = matched[idx] if idx < len(matched) else f"item#{idx}"
+        if isinstance(r, dict):
+            valid_results.append(r)
+        else:
+            failed_items.append((rel_path, r))
+
+    flagged = [r for r in valid_results if r.get("status") == "FINDINGS"]
+    log(
+        f"Completed {len(valid_results)}/{len(results)} file review(s); "
+        f"{len(flagged)} file(s) with findings; {len(failed_items)} failed."
+    )
     for item in flagged:
-        print(f"[FINDINGS] {item['file']}")
+        print(f"[FINDINGS] {item.get('file', '<unknown>')}")
         for note in item.get("findings", []):
             print(f"  - {note}")
-    if not flagged:
+    for rel_path, err_val in failed_items:
+        print(f"[ERROR] {rel_path}: non-dict subagent result ({type(err_val).__name__})")
+    if not flagged and not failed_items:
         print("[OK] All inspected files passed with 0 findings.")

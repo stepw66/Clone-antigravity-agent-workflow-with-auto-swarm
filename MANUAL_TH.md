@@ -294,11 +294,10 @@
 
 ## 6. วิธีปรับแต่งเวิร์กโฟลว์: เพิ่ม Agent, กฎ, ข้อห้าม และ Skill (+ แนะนำเปิด Turbo Mode)
 
-### 6.1 การตั้งค่าที่แนะนำ: เปิด "Turbo Mode" (ลดป๊อปอัปขออนุมัติซ้ำซ้อน)
+### 6.1 ตัวเลือกเสริม: "Turbo Mode" (ขอบเขตและข้อควรระวังด้านความปลอดภัย)
 
-- **ทำไมควรเปิด Turbo Mode:** เวิร์กโฟลว์นี้มีเมนูคลิก **`/approve`** (`ask_question`) คุมการอนุมัติระดับแผนก่อนแก้ไฟล์ และมีฮุค **`PreToolUse`** คอยบล็อกคำสั่งอันตราย (ไม่มี Backup, สร้าง Git Branch โดยพลการ, คำสั่ง Git ล้างงาน, ลบ `artifacts/`) อยู่แล้ว หากไม่ได้เปิด **Turbo Mode** แอป Antigravity จะเด้งถามขออนุมัติซ้ำทุกครั้งที่ AI รันคำสั่งสำรองไฟล์, รันเทสต์, หรือรันตรวจสุขภาพ
-- **ผลลัพธ์เมื่อเปิด Turbo Mode:** คุณตรวจและคลิกอนุมัติแผนเพียง **ครั้งเดียว** ผ่านเมนู `/approve` จากนั้น AI จะรันคำสั่ง Backup, ทดสอบ, และตรวจสอบต่อเนื่องได้ลื่นไหลโดยไม่เด้งถามซ้ำซ้อน
-- **ข้อควรระวังด้านความปลอดภัย:** คงการทำงานของ `.agents/hooks.json` (`PreToolUse`) ไว้เสมอ เพื่อให้ด่านบล็อกคำสั่งอันตรายยังทำงานอัตโนมัติแม้เปิด Turbo Mode และอ่านแผนในเมนู `/approve` ให้ครบก่อนคลิกอนุมัติทุกครั้ง
+- **ข้อจำกัดที่ควรรู้ก่อนเปิด:** การเปิด **Turbo Mode** ช่วยลดป๊อปอัปขออนุมัติคำสั่งประจำ (เช่น รัน backup, รันเทสต์, ตรวจสุขภาพ) หลังคุณคลิก `/approve` แผนแล้ว แต่อย่างไรก็ตาม **ฮุค `PreToolUse` สำหรับตรวจ Pre-Action Backup คุ้มครองเฉพาะ `edit_file` และ `write_file` เท่านั้น** — ไม่ได้ดักจับการเขียนไฟล์ผ่าน `run_command` (เช่น shell redirection, `sed`, `python -c`) หรือเครื่องมือเขียนไฟล์จาก MCP ภายนอก และการตรวจ regex ใน `run_command` เป็นเพียงเกราะเสริมเชิงรับ (defense-in-depth) ไม่ใช่ security boundary
+- **แนวทางที่ปลอดภัย:** แนะนำให้ **ปิด Turbo Mode เป็นค่าเริ่มต้น** ในโปรเจกต์ที่อ่อนไหว และเปิดใช้เฉพาะเมื่อทำงานในโปรเจกต์ที่มี Git หรือมี OS/host sandbox รองรับ โดยคง `.agents/hooks.json` (`PreToolUse`) เปิดไว้และตรวจสอบแผนในเมนู `/approve` ให้ครบทุกครั้ง
 
 ### 6.2 วิธีเพิ่ม Agent ใหม่ (`.agents/agents/<name>.md`)
 
@@ -313,7 +312,7 @@
 ### 6.3 วิธีเพิ่มกฎใหม่ (Rules)
 
 ยึดหลัก **Progressive Disclosure** (เขียนกฎครั้งเดียวให้ถูกที่ ห้ามก๊อปปี้ข้อความซ้ำหลายไฟล์):
-- **กฎสากลที่ต้องใช้ทุกเทิร์น:** เพิ่ม `1` ข้อย่อยสั้นๆ ใน [AGENTS.md](./AGENTS.md) (§3, §6, หรือ §9) โดยคุมขนาด `AGENTS.md` ให้ `<= 24,000` bytes
+- **กฎสากลที่ต้องใช้ทุกเทิร์น:** เพิ่ม `1` ข้อย่อยสั้นๆ ใน [AGENTS.md](./AGENTS.md) (§2 หรือ §3) โดยคุมขนาด `AGENTS.md` ให้ `<= 8,000` bytes (หรือแยกกฎละเอียดไว้ใน `.agents/rules/*.md` รวมถึง [ai-safety-guardrails.md](./.agents/rules/ai-safety-guardrails.md))
 - **กฎรายละเอียดเฉพาะงาน:** เพิ่มในไฟล์ที่ตรงหมวดใต้ `.agents/rules/`:
   - [coding-and-safety.md](./.agents/rules/coding-and-safety.md) — สุขอนามัยโค้ด, ขอบเขตความเสียหาย, Backup/Rollback
   - [commands-and-tools.md](./.agents/rules/commands-and-tools.md) — คำสั่ง CLI, ฮุค, การดูแล `artifacts/` และ `backup/`
@@ -326,7 +325,7 @@
 เลือกระดับการบังคับใช้ตามความเสี่ยง:
 1. **ข้อห้ามระดับ Prompt (กติกาพฤติกรรม):**
    - เพิ่มข้อห้ามเฉพาะโดเมนหรือรายการห้ามตัดทอนลงใน [AGENTS.md](./AGENTS.md) §6 (`Hard Constraints`), [.agents/rules/coding-and-safety.md](./.agents/rules/coding-and-safety.md), และ [.agents/skills/project-tasks/SKILL.md](./.agents/skills/project-tasks/SKILL.md) §3 (`Domain Constraints` / `Never Cut List`)
-2. **ข้อห้ามระดับฮุคอัตโนมัติ (`PreToolUse` — บังคับได้จริงแม้เปิด Turbo Mode):**
+2. **ข้อห้ามระดับฮุคอัตโนมัติ (`PreToolUse` — เกราะเสริมเชิงรับสำหรับ `edit_file`/`write_file` และ `run_command`):**
    - **บล็อกคำสั่งเทอร์มินัลอันตรายอัตโนมัติ:** เพิ่มรูปแบบ Regex ลงใน `FORBIDDEN_COMMAND_REGEX` (หรือรายการบล็อก) ใน [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py)
    - **บังคับ Pre-Action Backup เพิ่มเติมกับไฟล์/โฟลเดอร์สำคัญ:** เพิ่มพาธสัมพัทธ์ลงใน `PROTECTED_PATHS` ใน [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py)
    - **เขียน Unit Test ยืนยัน:** เพิ่มเคสทดสอบใน [.agents/scripts/test_workflow_ops_and_hooks.py](./.agents/scripts/test_workflow_ops_and_hooks.py) ยืนยันว่าคำสั่งต้องห้ามคืนค่า `decision == "deny"` แล้วรัน `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`)
@@ -385,7 +384,8 @@
 | **[plan-and-build](./.agents/skills/plan-and-build/SKILL.md)** | `/vibe`, `/design`, `/approve`, `/code`, `/simplify`, `/finalize` | `@lead`, `@planner`, `@builder` | คุมวงจรการทำงานตั้งแต่ต้นจนจบ: วางแผน (`U-IDs`), ขอคลิก `/approve`, Backup, Minimal Diff, `/simplify` (`Behavior > Performance > Size`, ห้ามซ่อนตรรกะใน Config/DSL ปลอม, เช็กการผูกโยงซ่อนเร้นก่อนลบ Dead Code) และปิดงานด้วยหลักฐาน (ปรับตามโปรไฟล์สายงาน) |
 | **[verify-and-debug](./.agents/skills/verify-and-debug/SKILL.md)** | `/test`, `/debug`, `/audit` | `@lead`, `@verifier` | คุมการรันเทสต์จริง (ห้ามสืบทอดผล `PASS` ข้ามรอบแก้ และนับ Timeout/เอาต์พุตถูกตัดเป็น `FAIL`), หาสาเหตุรากเหง้าแบบ Causal-Chain (`Attack the Premise` ที่รอบ `2`, Circuit Breaker ที่รอบ `3`), ตรวจ Static Diff ด้วยหลักฐานรันใหม่ และห้ามทำ Reward Hacking |
 | **[auto-boost](./.agents/skills/auto-boost/SKILL.md)** | `/auto-boost` หรือโจทย์ซับซ้อน/บั๊กแก้ไม่ตก | `@lead` (+ subagents) | ไปป์ไลน์อัตโนมัติ 3 ช่วง: แยกสายสืบสวนคู่ขนาน `2` ทาง (`invoke_subagent`) -> ตัวหลักสังเคราะห์ -> วน Build/Verify สูงสุด `3` รอบ (พลาดครบ `3` รอบจึงแนะนำ `/boost`) |
-| **[auto-learn](./.agents/skills/auto-learn/SKILL.md)** | `/auto-learn`, แก้บั๊กซ้ำ, เอเจนต์ทำพลาด หรือปรับกฎ | `@lead` | ถอดบทเรียนลงปลายทางถาวร (`Test/Lint -> Rule -> Skill -> Solution Doc`), ตรวจไฟล์เดิมเพื่อไม่ให้ซ้ำซ้อน และร่าง Proposal รอคลิก `/approve` |
+| **[auto-learn](./.agents/skills/auto-learn/SKILL.md)** | `/auto-learn`, แก้บั๊กซ้ำ, เอเจนต์ทำพลาด, ปรับกฎ หรือสร้างสกิลใหม่ | `@lead` | ถอดบทเรียนเป็น `Test/Lint`, `Rule Draft` หรือ `New Skill Scaffold` (ผูก Agent YAML กัน `orphan_skills`), ตรวจไฟล์เดิม/Harness เพื่อไม่ให้ซ้ำซ้อน และร่าง Proposal รอคลิก `/approve` |
+| **Task Following & เกราะ AI Safety (`9` ด้าน)** | `workflow_ops.py task` / [ai-safety-guardrails.md](./.agents/rules/ai-safety-guardrails.md) | `@lead` / Hooks | บันทึก/ติดตามงานค้างข้ามเซสชันลง `.agents/ck/tasks.json` (`SessionStart` แจ้งอัตโนมัติ, ใช้คู่กับ `update_steps` ของ Harness) พร้อมเกราะป้องกัน `9` ความเสี่ยงด้าน AI Safety |
 | **[workflow-ops](./.agents/skills/workflow-ops/SKILL.md)** | `/ck`, `/handoff`, `/refactor-agents`, บันทึกและสำรองไฟล์ | ทั้ง `5` Agents | คุมคำสั่ง `workflow_ops.py`: จุดเซฟหมุนเวียน `15` ก้าว, แพ็กเกจ `/handoff` เมื่อเกิน `450K`, เก็บ Backup สูงสุด `30` วัน, สารบัญ `artifacts/` และตรวจสุขภาพ `verify_workflow.py` |
 
 ### 7.3 ความสามารถพื้นฐานตาม 3 สายงาน (`AGENTS.md` §10)

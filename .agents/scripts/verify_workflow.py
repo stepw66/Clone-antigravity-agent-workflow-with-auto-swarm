@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Dict, List, Set
 from urllib.parse import unquote
 
-AGENTS_MD_BYTE_BUDGET = 24000
+AGENTS_MD_BYTE_BUDGET = 8000
 SKILL_MAX_LINES = 300
 VALID_TOOLS = {
     "read_file",
@@ -113,6 +113,12 @@ def audit_workspace(root: Path) -> List[str]:
             errors.append(f"AGENTS.md exceeds {AGENTS_MD_BYTE_BUDGET} bytes ({len(raw)} bytes)")
         agents_md_text = raw.decode("utf-8", errors="replace")
 
+    rules_index_file = rules_dir / "rules.md"
+    rules_index_text = (
+        rules_index_file.read_text(encoding="utf-8", errors="replace") if rules_index_file.is_file() else ""
+    )
+    catalog_text = f"{agents_md_text}\n{rules_index_text}"
+
     existing_skills: Set[str] = set()
     if skills_dir.is_dir():
         for d in sorted(skills_dir.iterdir()):
@@ -149,8 +155,10 @@ def audit_workspace(root: Path) -> List[str]:
         line_count = len(text.splitlines())
         if line_count > SKILL_MAX_LINES:
             errors.append(f"{rel}: {line_count} lines exceeds {SKILL_MAX_LINES}-line ceiling")
-        if agents_md_text and f"{skill_file.parent.name}/SKILL.md" not in agents_md_text:
-            errors.append(f"AGENTS.md: missing reference to skill '{skill_file.parent.name}/SKILL.md'")
+        if catalog_text.strip() and f"{skill_file.parent.name}/SKILL.md" not in catalog_text:
+            errors.append(
+                f"AGENTS.md/.agents/rules/rules.md: missing reference to skill '{skill_file.parent.name}/SKILL.md'"
+            )
 
     # Validate 10-element agent schema
     agent_files = sorted(agents_dir.glob("*.md")) if agents_dir.is_dir() else []
@@ -204,29 +212,34 @@ def audit_workspace(root: Path) -> List[str]:
             errors.append(f"{rel}: missing '# System Prompt' heading")
         if "# Review Guidelines" not in text:
             errors.append(f"{rel}: missing '# Review Guidelines' heading")
-        if agents_md_text and agent_file.name not in agents_md_text:
-            errors.append(f"AGENTS.md: missing reference to agent '{agent_file.name}'")
+        if catalog_text.strip() and agent_file.name not in catalog_text:
+            errors.append(f"AGENTS.md/.agents/rules/rules.md: missing reference to agent '{agent_file.name}'")
 
     orphan_skills = sorted(existing_skills - referenced_skills)
     if orphan_skills and agent_files:
         errors.append(f".agents/skills: unreferenced by any agent YAML {orphan_skills}")
 
-    if agents_md_text:
-        for m in re.finditer(r"`?(\d+)`?\s*Agents\b", agents_md_text):
+    if catalog_text.strip():
+        for m in re.finditer(r"`?(\d+)`?\s*Agents\b", catalog_text):
             if int(m.group(1)) != len(agent_files):
-                errors.append(f"AGENTS.md: declared agent count '{m.group(0)}' != actual {len(agent_files)}")
-        for m in re.finditer(r"`?(\d+)`?\s*Skills\b", agents_md_text):
+                errors.append(f"AGENTS.md/.agents/rules/rules.md: declared agent count '{m.group(0)}' != actual {len(agent_files)}")
+        for m in re.finditer(r"`?(\d+)`?\s*Skills\b", catalog_text):
             if int(m.group(1)) != len(existing_skills):
-                errors.append(f"AGENTS.md: declared skill count '{m.group(0)}' != actual {len(existing_skills)}")
+                errors.append(f"AGENTS.md/.agents/rules/rules.md: declared skill count '{m.group(0)}' != actual {len(existing_skills)}")
 
     # Validate hooks.json (Antigravity Hook Runner executes with CWD = .agents/)
-    if hooks_json.is_file():
+    if not hooks_json.is_file():
+        errors.append("Missing .agents/hooks.json")
+    else:
         h_raw = hooks_json.read_bytes()
         if h_raw.startswith(b"\xef\xbb\xbf"):
             errors.append(".agents/hooks.json: contains UTF-8 BOM")
         try:
             hooks_data = json.loads(h_raw.decode("utf-8"))
             if isinstance(hooks_data, dict):
+                guard_spec = hooks_data.get("backup-and-command-guard")
+                if not isinstance(guard_spec, dict) or guard_spec.get("enabled") is False:
+                    errors.append(".agents/hooks.json: missing or disabled 'backup-and-command-guard'")
                 for hook_name, spec in hooks_data.items():
                     if not isinstance(spec, dict):
                         continue
@@ -243,10 +256,40 @@ def audit_workspace(root: Path) -> List[str]:
                                     rel_script = sm.group(1).replace("\\", "/")
                                     if not (hooks_json.parent / rel_script).resolve().is_file():
                                         errors.append(f".agents/hooks.json ({hook_name}): missing script '{rel_script}'")
+            else:
+                errors.append(".agents/hooks.json: root JSON value must be an object")
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             errors.append(f".agents/hooks.json: invalid JSON ({exc})")
 
     drive_re = re.compile(r"\b[A-Za-z]:[\\/]")
+    posix_abs_re = re.compile(r"(?<![A-Za-z0-9._-])/(?:Users|home|root|etc|var|opt|private)/[^\s`'\")]+")
+
+    # Validate standalone install.py when present
+    install_py = root / "install.py"
+    if install_py.is_file():
+        raw_inst = install_py.read_bytes()
+        if raw_inst.startswith(b"\xef\xbb\xbf"):
+            errors.append("install.py: contains UTF-8 BOM")
+        inst_src = raw_inst.decode("utf-8", errors="replace")
+        try:
+            compile(inst_src, str(install_py), "exec")
+        except SyntaxError as exc:
+            errors.append(f"install.py:{exc.lineno}: Python syntax error ({exc.msg})")
+        for idx, line in enumerate(inst_src.splitlines(), 1):
+            if drive_re.search(line):
+                errors.append(f"install.py:{idx}: hardcoded drive letter detected")
+
+    # Validate JSON files under .agents/ck/
+    if ck_dir.is_dir():
+        for ck_json in sorted(ck_dir.glob("*.json")):
+            raw_j = ck_json.read_bytes()
+            rel_j = ck_json.relative_to(root).as_posix()
+            if raw_j.startswith(b"\xef\xbb\xbf"):
+                errors.append(f"{rel_j}: contains UTF-8 BOM")
+            try:
+                json.loads(raw_j.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                errors.append(f"{rel_j}: invalid JSON ({exc})")
 
     # Validate Python scripts under .agents/scripts/
     if scripts_dir.is_dir():
@@ -327,6 +370,7 @@ def audit_workspace(root: Path) -> List[str]:
     link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
     trunc_re = re.compile(r"(//|#)\s*\.\.\.\s*(existing code|rest of)", re.IGNORECASE)
     drive_example_re = re.compile(r"`[A-Za-z]:[\\/]`")
+    inline_code_re = re.compile(r"`[^`]*`")
     trunc_example_re = re.compile(r"`[^`]*(//|#)\s*\.\.\.\s*(existing code|rest of)[^`]*`", re.IGNORECASE)
 
     for f in md_files:
@@ -338,13 +382,19 @@ def audit_workspace(root: Path) -> List[str]:
         for idx, line in enumerate(text.splitlines(), 1):
             for m in link_re.finditer(line):
                 target = unquote(m.group(1).split("#")[0].strip())
-                if not target or target.startswith(("http://", "https://", "file://", "mailto:", "customization://")):
+                if not target or target.startswith(("http://", "https://", "mailto:", "customization://", "conversation://")):
+                    continue
+                if target.lower().startswith("file://"):
+                    errors.append(f"{rel}:{idx}: file:// link prohibited in committed Markdown -> {target}")
                     continue
                 if not (f.parent / target).resolve().exists():
                     errors.append(f"{rel}:{idx}: broken relative link -> {target}")
             sanitized_drive = drive_example_re.sub("", line)
-            if drive_re.search(sanitized_drive) and "file:///" not in line:
+            if drive_re.search(sanitized_drive):
                 errors.append(f"{rel}:{idx}: hardcoded drive letter detected")
+            sanitized_posix = inline_code_re.sub("", line)
+            if posix_abs_re.search(sanitized_posix):
+                errors.append(f"{rel}:{idx}: hardcoded POSIX absolute path detected")
             sanitized_trunc = trunc_example_re.sub("", line)
             if trunc_re.search(sanitized_trunc):
                 errors.append(f"{rel}:{idx}: code truncation ellipsis detected")

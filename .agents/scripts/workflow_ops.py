@@ -45,7 +45,20 @@ PERSISTENT_CONTEXT_KEYS: Tuple[str, ...] = (
     "workflow_profile",
     "save_diff",
     "setup_completed",
+    "protected_prefixes",
 )
+SHA256_HEX_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+CONVERSATION_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+PROTECTED_OUTPUT_EXACT = {"AGENTS.md", ".agents/hooks.json"}
+PROTECTED_OUTPUT_PREFIXES: Tuple[str, ...] = (
+    ".agents/rules/",
+    ".agents/agents/",
+    ".agents/skills/",
+    ".agents/scripts/",
+    ".agents/workflows/",
+    ".agents/templates/",
+)
+SRC_DIR_PLACEHOLDER = "{{SRC_DIR}}"
 
 
 def _load_context_json(root: Path) -> Dict[str, Any]:
@@ -91,6 +104,60 @@ def _normalize_rel_path(file_path: str, target_root: Path) -> str:
     return resolved.relative_to(target_root.resolve()).as_posix()
 
 
+def _validate_conversation_id(conversation_id: Optional[str]) -> str:
+    conv_id = (conversation_id or "").strip()
+    if conv_id and not CONVERSATION_ID_RE.match(conv_id):
+        raise ValueError(
+            f"Invalid conversation_id '{conv_id}': expected 1-128 characters matching [A-Za-z0-9._-]."
+        )
+    return conv_id
+
+
+def _resolve_safe_output_path(raw_path: Path, repo_root: Path) -> Path:
+    root = repo_root.resolve()
+    candidate = raw_path if raw_path.is_absolute() else root / raw_path
+    if candidate.is_symlink():
+        raise ValueError(f"Refusing symlink output path: {raw_path}")
+    resolved = candidate.resolve()
+    try:
+        rel = resolved.relative_to(root).as_posix()
+    except ValueError as exc:
+        raise ValueError(f"Refusing output path outside repo root: {raw_path}") from exc
+    if rel in PROTECTED_OUTPUT_EXACT or any(rel.startswith(p) for p in PROTECTED_OUTPUT_PREFIXES):
+        raise ValueError(f"Refusing to overwrite protected path: {rel}")
+    return resolved
+
+
+def _resolve_contained_backup_file(bdir: Path, backup_name: str, rel_path: str) -> Path:
+    if not backup_name or Path(backup_name).is_absolute():
+        raise ValueError(f"Invalid backup_file for {rel_path}: {backup_name}")
+    bdir_resolved = bdir.resolve()
+    raw_src = bdir / Path(backup_name)
+    if raw_src.is_symlink():
+        raise ValueError(f"Refusing symlink backup_file for {rel_path}: {backup_name}")
+    src = raw_src.resolve()
+    try:
+        src.relative_to(bdir_resolved)
+    except ValueError as exc:
+        raise ValueError(f"Refusing backup_file outside backup directory for {rel_path}: {backup_name}") from exc
+    return src
+
+
+def _normalize_protected_prefix(raw_dir: str, repo_root: Path) -> str:
+    cleaned = raw_dir.strip().replace("\\", "/").strip("/")
+    if not cleaned or "{{" in cleaned or "}}" in cleaned:
+        raise ValueError(f"Invalid protected directory prefix: {raw_dir}")
+    cand_path = Path(cleaned)
+    if cand_path.is_absolute() or ".." in cand_path.parts:
+        raise ValueError(f"Refusing protected directory outside repo root: {raw_dir}")
+    root = repo_root.resolve()
+    try:
+        (root / cand_path).resolve().relative_to(root)
+    except ValueError as exc:
+        raise ValueError(f"Refusing protected directory outside repo root: {raw_dir}") from exc
+    return f"{cleaned}/"
+
+
 def run_backup(
     topic: str,
     files: List[str],
@@ -114,21 +181,19 @@ def run_backup(
     backup_dir.mkdir(parents=True, exist_ok=True)
 
     manifest_files: Dict[str, Dict[str, object]] = {}
-    used_names = set()
 
     for raw_path in files:
         rel_path = _normalize_rel_path(raw_path, root)
         src_path = root / rel_path
         if src_path.is_file():
-            backup_name = src_path.name
-            if backup_name in used_names:
-                backup_name = rel_path.replace("/", "__")
-            used_names.add(backup_name)
-            shutil.copy2(src_path, backup_dir / backup_name)
+            backup_rel = f"files/{rel_path}"
+            dest_path = backup_dir / "files" / Path(rel_path)
+            dest_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_path, dest_path)
             data = src_path.read_bytes()
             manifest_files[rel_path] = {
                 "status": "backed_up",
-                "backup_file": backup_name,
+                "backup_file": backup_rel,
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "size": len(data),
             }
@@ -182,9 +247,11 @@ def run_diff(
         old_lines: List[str] = []
         from_label = f"a/{rel_path}"
         if status == "backed_up":
-            bf = bdir / str(entry.get("backup_file", ""))
-            if bf.is_file():
-                old_lines = bf.read_text(encoding="utf-8", errors="replace").splitlines()
+            backup_name = str(entry.get("backup_file") or "")
+            if backup_name:
+                bf = _resolve_contained_backup_file(bdir, backup_name, rel_path)
+                if bf.is_file():
+                    old_lines = bf.read_text(encoding="utf-8", errors="replace").splitlines()
         elif status == "absent":
             from_label = "/dev/null"
 
@@ -209,13 +276,10 @@ def run_diff(
 
     diff_text = ("\n".join(diff_lines) + "\n") if diff_lines else ""
     if output is not None:
-        out_path = (output if output.is_absolute() else root / output).resolve()
+        out_path = _resolve_safe_output_path(output, root)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(diff_text, encoding="utf-8")
-        try:
-            display_out = out_path.relative_to(root).as_posix()
-        except ValueError:
-            display_out = out_path.as_posix()
+        display_out = out_path.relative_to(root).as_posix()
         print(f"[Diff] Wrote {len(diff_lines)} lines to {display_out}")
     elif diff_text:
         print(diff_text, end="")
@@ -458,7 +522,7 @@ def run_handoff(
     blockers_list = blockers or []
     touched_list = touched or []
 
-    conv_id = (conversation_id or "").strip()
+    conv_id = _validate_conversation_id(conversation_id)
     lines: List[str] = [
         "# Session Handoff Packet",
         "",
@@ -656,20 +720,26 @@ def run_setup(
     language: Optional[str] = None,
     profile: Optional[str] = None,
     save_diff: Optional[bool] = None,
+    src_dir: Optional[str] = None,
     repo_root: Optional[Path] = None,
     create_backup: bool = True,
 ) -> Dict[str, Any]:
-    """Runs first-time or reconfiguration setup: language, workflow profile (coding|visual-video|docs-data|all-in-one), and optional .diff saving."""
+    """Runs first-time or reconfiguration setup: language, workflow profile (coding|visual-video|docs-data|all-in-one), optional .diff saving, and protected source dir."""
     root = (repo_root or REPO_ROOT).resolve()
     existing_ck = _load_context_json(root)
+    old_lang = (
+        existing_ck["chat_language"].strip()
+        if isinstance(existing_ck.get("chat_language"), str) and existing_ck["chat_language"].strip()
+        else None
+    )
 
     lang: Optional[str] = None
     if language is not None:
         lang = language.strip()
         if not lang or "{{" in lang or "}}" in lang:
             raise ValueError("Language must be a non-empty string without placeholder braces.")
-    elif isinstance(existing_ck.get("chat_language"), str) and existing_ck["chat_language"].strip():
-        lang = existing_ck["chat_language"].strip()
+    elif old_lang:
+        lang = old_lang
 
     profile_data: Optional[Dict[str, Any]] = None
     profile_id: Optional[str] = None
@@ -696,6 +766,18 @@ def run_setup(
     else:
         effective_save_diff = True
 
+    existing_prefixes = [
+        str(p) for p in existing_ck.get("protected_prefixes", [])
+        if isinstance(p, str) and p.strip() and "{{" not in p
+    ] if isinstance(existing_ck.get("protected_prefixes"), list) else []
+    configured_src_prefix: Optional[str] = None
+    if src_dir is not None:
+        configured_src_prefix = _normalize_protected_prefix(src_dir, root)
+        if configured_src_prefix not in existing_prefixes:
+            existing_prefixes.append(configured_src_prefix)
+    elif not existing_prefixes and (profile_id in ("coding", "all-in-one")):
+        existing_prefixes.append("src/")
+
     profile_files_map: Dict[str, str] = (
         {str(k).replace("\\", "/"): str(v) for k, v in profile_data["files"].items()}
         if profile_data is not None
@@ -708,17 +790,19 @@ def run_setup(
         except ValueError as exc:
             raise ValueError(f"Refusing profile path outside repo root: {rel_key}") from exc
 
-    lang_candidates: List[Path] = []
-    if lang:
-        lang_candidates = [
-            p
-            for p in _placeholder_target_files(root)
-            if p.name != "workflow_hooks.py"
-            and CHAT_LANG_PLACEHOLDER in p.read_text(encoding="utf-8", errors="replace")
-        ]
+    lang_updates: List[Tuple[Path, str]] = []
+    for p in _placeholder_target_files(root):
+        if p.name == "workflow_hooks.py":
+            continue
+        raw = p.read_text(encoding="utf-8", errors="replace")
+        updated_text = _replace_configured_language(raw, old_lang, lang) if lang else raw
+        if configured_src_prefix and SRC_DIR_PLACEHOLDER in updated_text:
+            updated_text = updated_text.replace(SRC_DIR_PLACEHOLDER, configured_src_prefix)
+        if updated_text != raw:
+            lang_updates.append((p, updated_text))
 
     touched_rel_set = set(profile_files_map.keys())
-    touched_rel_set.update(p.relative_to(root).as_posix() for p in lang_candidates)
+    touched_rel_set.update(p.relative_to(root).as_posix() for p, _ in lang_updates)
     ck_path = root / ".agents" / "ck" / "context.json"
     if ck_path.is_file():
         touched_rel_set.add(ck_path.relative_to(root).as_posix())
@@ -736,16 +820,16 @@ def run_setup(
     for rel_key, content in profile_files_map.items():
         dest = root / rel_key
         dest.parent.mkdir(parents=True, exist_ok=True)
-        rendered = content.replace(CHAT_LANG_PLACEHOLDER, lang) if lang else content
+        rendered = _replace_configured_language(content, old_lang, lang) if lang else content
+        if configured_src_prefix and SRC_DIR_PLACEHOLDER in rendered:
+            rendered = rendered.replace(SRC_DIR_PLACEHOLDER, configured_src_prefix)
         dest.write_text(rendered, encoding="utf-8")
 
-    if lang:
-        for path in lang_candidates:
-            rel_key = path.relative_to(root).as_posix()
-            if rel_key in profile_files_map:
-                continue
-            text = path.read_text(encoding="utf-8")
-            path.write_text(text.replace(CHAT_LANG_PLACEHOLDER, lang), encoding="utf-8")
+    for path, new_text in lang_updates:
+        rel_key = path.relative_to(root).as_posix()
+        if rel_key in profile_files_map:
+            continue
+        path.write_text(new_text, encoding="utf-8")
 
     ck = dict(existing_ck)
     if lang:
@@ -754,6 +838,8 @@ def run_setup(
         ck["workflow_profile"] = profile_id
     elif "workflow_profile" not in ck:
         ck["workflow_profile"] = "coding"
+    if existing_prefixes:
+        ck["protected_prefixes"] = existing_prefixes
     ck["save_diff"] = effective_save_diff
     ck["setup_completed"] = True
     ck_path.parent.mkdir(parents=True, exist_ok=True)
@@ -772,6 +858,7 @@ def run_setup(
         "language": ck.get("chat_language"),
         "profile": ck["workflow_profile"],
         "save_diff": ck["save_diff"],
+        "protected_prefixes": ck.get("protected_prefixes", []),
         "setup_completed": True,
         "updated_files": touched_rel,
         "backup_dir": str(backup_dir) if backup_dir else None,
@@ -894,14 +981,22 @@ def run_rollback(
     backup_dir: Optional[Path] = None,
     apply: bool = False,
     repo_root: Optional[Path] = None,
+    allow_external_backup: bool = False,
 ) -> Dict[str, List[str]]:
     """Restores backed_up files (verifying SHA-256) and removes absent files per manifest.json."""
     root = (repo_root or REPO_ROOT).resolve()
+    backup_base = (root / "backup").resolve()
     bdir = (
         (backup_dir if backup_dir.is_absolute() else root / backup_dir).resolve()
         if backup_dir
         else _find_latest_backup(root)
     )
+    if not allow_external_backup:
+        try:
+            bdir.relative_to(backup_base)
+        except ValueError as exc:
+            raise ValueError(f"Refusing backup directory outside {backup_base}: {bdir}") from exc
+
     manifest_path = bdir / "manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Backup manifest not found: {manifest_path}")
@@ -916,32 +1011,51 @@ def run_rollback(
 
     for raw_rel, entry in files_map.items():
         rel_path = str(raw_rel).replace("\\", "/")
-        dest = (root / rel_path).resolve()
+        rel_obj = Path(rel_path)
+        if not rel_path or rel_obj.is_absolute() or ".." in rel_obj.parts:
+            raise ValueError(f"Refusing path outside repo root: {rel_path}")
+        raw_dest = root / rel_obj
         try:
-            dest.relative_to(root)
+            raw_dest.parent.resolve().relative_to(root)
         except ValueError as exc:
             raise ValueError(f"Refusing path outside repo root: {rel_path}") from exc
         if not isinstance(entry, dict):
             continue
         status = entry.get("status")
         if status == "backed_up":
+            if raw_dest.is_symlink():
+                raise ValueError(f"Refusing to overwrite symlink during rollback: {rel_path}")
+            dest = raw_dest.resolve()
+            try:
+                dest.relative_to(root)
+            except ValueError as exc:
+                raise ValueError(f"Refusing path outside repo root: {rel_path}") from exc
             backup_name = str(entry.get("backup_file") or "")
-            src = bdir / backup_name
-            if not backup_name or not src.is_file():
+            src = _resolve_contained_backup_file(bdir, backup_name, rel_path)
+            if not src.is_file():
                 raise FileNotFoundError(f"Missing backup file for {rel_path}: {src}")
-            expected_sha = str(entry.get("sha256") or "")
-            if expected_sha:
-                actual_sha = hashlib.sha256(src.read_bytes()).hexdigest()
-                if actual_sha != expected_sha:
-                    raise ValueError(
-                        f"SHA-256 mismatch for {rel_path}: expected {expected_sha}, got {actual_sha}"
-                    )
+            expected_sha = str(entry.get("sha256") or "").strip()
+            if not SHA256_HEX_RE.match(expected_sha):
+                raise ValueError(f"Missing or invalid SHA-256 for {rel_path} in {manifest_path}")
+            actual_sha = hashlib.sha256(src.read_bytes()).hexdigest()
+            if actual_sha.lower() != expected_sha.lower():
+                raise ValueError(
+                    f"SHA-256 mismatch for {rel_path}: expected {expected_sha}, got {actual_sha}"
+                )
             planned_restore.append((rel_path, src, dest))
         elif status == "absent":
-            if dest.is_file():
-                planned_remove.append((rel_path, dest))
+            if raw_dest.is_symlink():
+                planned_remove.append((rel_path, raw_dest))
             else:
-                unchanged.append(rel_path)
+                dest = raw_dest.resolve()
+                try:
+                    dest.relative_to(root)
+                except ValueError as exc:
+                    raise ValueError(f"Refusing path outside repo root: {rel_path}") from exc
+                if dest.is_file():
+                    planned_remove.append((rel_path, dest))
+                else:
+                    unchanged.append(rel_path)
 
     restored: List[str] = []
     removed: List[str] = []
@@ -1138,7 +1252,7 @@ def run_inspect(
         "gates": results,
     }
     if report is not None:
-        out_path = (report if report.is_absolute() else root / report).resolve()
+        out_path = _resolve_safe_output_path(report, root)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -1240,6 +1354,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Whether to save code-editing .diff files under artifacts/diffs/ (on|off)",
     )
+    su.add_argument(
+        "--src-dir",
+        default=None,
+        help="Relative source directory to protect with Pre-Action Backup (e.g., src/ or app/)",
+    )
     su.add_argument("--no-backup", action="store_true", help="Skip automatic Pre-Action Backup before applying")
     su.add_argument("--repo-root", default=None, help="Override repository root")
 
@@ -1262,7 +1381,140 @@ def build_parser() -> argparse.ArgumentParser:
     ho.add_argument("--touched", nargs="*", default=None, help="Key touched relative file paths")
     ho.add_argument("--conversation-id", default=None, help="Source Antigravity conversation ID for targeted context lookup")
     ho.add_argument("--repo-root", default=None, help="Override repository root")
+
+    tk = subparsers.add_parser("task", help="Log, track, and update persistent tasks (.agents/ck/tasks.json)")
+    tk.add_argument("action", choices=("add", "update", "list", "done"), help="Task operation")
+    tk.add_argument("--id", dest="task_id", default=None, help="Task ID (e.g., T-001)")
+    tk.add_argument("--title", default=None, help="Task title")
+    tk.add_argument("--status", choices=TASK_VALID_STATUSES, default=None, help="Task status or list filter")
+    tk.add_argument("--progress", type=int, default=None, help="Completion percentage (0-100)")
+    tk.add_argument("--blocker", default=None, help="Current blocker note")
+    tk.add_argument("--next", dest="next_step", default=None, help="Next concrete step")
+    tk.add_argument("--json", action="store_true", dest="json_output", help="Output JSON for list")
+    tk.add_argument("--repo-root", default=None, help="Override repository root")
     return parser
+
+
+TASK_VALID_STATUSES = ("pending", "in_progress", "blocked", "done")
+
+
+def _load_tasks_store(tasks_path: Path) -> Dict[str, Any]:
+    if not tasks_path.is_file():
+        return {"schema_version": "1.0.0", "updated_at": "", "tasks": []}
+    try:
+        data = json.loads(tasks_path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("tasks"), list):
+            return data
+    except (OSError, json.JSONDecodeError):
+        pass
+    raise ValueError(f"Corrupt or unsupported tasks store: {tasks_path}")
+
+
+def _save_tasks_store(tasks_path: Path, store: Dict[str, Any]) -> None:
+    tasks_path.parent.mkdir(parents=True, exist_ok=True)
+    store["updated_at"] = _format_rfc3339_utc(_utc_now())
+    tasks_path.write_text(json.dumps(store, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _next_task_id(tasks: List[Dict[str, Any]]) -> str:
+    max_num = 0
+    for item in tasks:
+        raw_id = str(item.get("id") or "")
+        m = re.match(r"^T-(\d+)$", raw_id)
+        if m:
+            max_num = max(max_num, int(m.group(1)))
+    return f"T-{max_num + 1:03d}"
+
+
+def run_task(
+    action: str,
+    task_id: Optional[str] = None,
+    title: Optional[str] = None,
+    status: Optional[str] = None,
+    progress: Optional[int] = None,
+    blocker: Optional[str] = None,
+    next_step: Optional[str] = None,
+    json_output: bool = False,
+    repo_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    root = (repo_root or REPO_ROOT).resolve()
+    tasks_path = root / ".agents" / "ck" / "tasks.json"
+    store = _load_tasks_store(tasks_path)
+    tasks: List[Dict[str, Any]] = store["tasks"]
+    now_iso = _format_rfc3339_utc(_utc_now())
+
+    if progress is not None and not (0 <= progress <= 100):
+        raise ValueError("Progress must be between 0 and 100")
+    if status is not None and status not in TASK_VALID_STATUSES:
+        raise ValueError(f"Invalid status '{status}'. Expected one of: {', '.join(TASK_VALID_STATUSES)}")
+
+    if action == "add":
+        if not title or not title.strip():
+            raise ValueError("Task 'add' requires --title")
+        new_id = (task_id or _next_task_id(tasks)).strip()
+        if any(str(t.get("id")) == new_id for t in tasks):
+            raise ValueError(f"Task ID '{new_id}' already exists")
+        item: Dict[str, Any] = {
+            "id": new_id,
+            "title": title.strip(),
+            "status": status or "pending",
+            "progress": 100 if (status == "done") else (progress if progress is not None else 0),
+            "blocker": (blocker or "").strip(),
+            "next_step": (next_step or "").strip(),
+            "updated_at": now_iso,
+        }
+        tasks.append(item)
+        _save_tasks_store(tasks_path, store)
+        print(f"[Task Added] {item['id']} [{item['status']} {item['progress']}%] {item['title']}")
+        return item
+
+    if action in ("update", "done"):
+        if not task_id:
+            raise ValueError(f"Task '{action}' requires --id")
+        target = next((t for t in tasks if str(t.get("id")) == task_id.strip()), None)
+        if target is None:
+            raise KeyError(f"Task ID '{task_id}' not found")
+        if action == "done":
+            target["status"] = "done"
+            target["progress"] = 100
+            target["blocker"] = ""
+            if next_step is not None:
+                target["next_step"] = next_step.strip()
+        else:
+            if title is not None and title.strip():
+                target["title"] = title.strip()
+            if status is not None:
+                target["status"] = status
+                if status == "done" and progress is None:
+                    target["progress"] = 100
+            if progress is not None:
+                target["progress"] = progress
+            if blocker is not None:
+                target["blocker"] = blocker.strip()
+            if next_step is not None:
+                target["next_step"] = next_step.strip()
+        target["updated_at"] = now_iso
+        _save_tasks_store(tasks_path, store)
+        tag = "Task Done" if action == "done" else "Task Updated"
+        print(f"[{tag}] {target['id']} [{target['status']} {target['progress']}%] {target['title']}")
+        return target
+
+    if action == "list":
+        filtered = [t for t in tasks if not status or t.get("status") == status]
+        result = {"total": len(filtered), "tasks": filtered}
+        if json_output:
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+        elif not filtered:
+            print("[Tasks] No matching tasks.")
+        else:
+            print(f"[Tasks] total={len(filtered)}")
+            for t in filtered:
+                extra = f" | blocker={t['blocker']}" if t.get("blocker") else ""
+                nxt = f" | next={t['next_step']}" if t.get("next_step") else ""
+                print(f"  - {t['id']} [{t['status']} {t['progress']}%] {t['title']}{extra}{nxt}")
+        return result
+
+    raise ValueError(f"Unsupported task action: {action}")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -1321,6 +1573,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             language=args.lang,
             profile=args.profile,
             save_diff=save_diff_flag,
+            src_dir=args.src_dir,
             repo_root=root,
             create_backup=not args.no_backup,
         )
@@ -1340,6 +1593,19 @@ def main(argv: Optional[List[str]] = None) -> int:
             blockers=args.blockers,
             touched=args.touched,
             conversation_id=args.conversation_id,
+            repo_root=root,
+        )
+        return 0
+    if args.command == "task":
+        run_task(
+            action=args.action,
+            task_id=args.task_id,
+            title=args.title,
+            status=args.status,
+            progress=args.progress,
+            blocker=args.blocker,
+            next_step=args.next_step,
+            json_output=args.json_output,
             repo_root=root,
         )
         return 0

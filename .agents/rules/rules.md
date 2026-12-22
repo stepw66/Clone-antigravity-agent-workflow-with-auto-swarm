@@ -1,17 +1,43 @@
-# Operational Rules — Task-Based Index
+# Operational Rules — Task-Based & System Index
 
 > **Project:** `{{PROJECT_NAME}}`  
-> **Single Source of Truth:** Core mandates, Language Governance (including First-Time Language Selection), Hard Constraints (`6.1–6.12`), Model Matrix, and Directives (`0–12`) live in [AGENTS.md](../../AGENTS.md).  
+> **Single Source of Truth:** Always-loaded core mandates live in [AGENTS.md](../../AGENTS.md) ($\le 8,000$ bytes).  
 > **How to Read:** Consult only the rule file(s) matching your current task instead of reading everything.
 
 | Task Nature | Rule File | When to Read |
 |---|---|---|
 | **Code Edits, Blast Radius & Safety** | [coding-and-safety.md](./coding-and-safety.md) | Modifying protected source paths, high-blast-radius modules, shared contracts, or running backups/rollbacks |
 | **Commands, Hooks & Tooling Hygiene** | [commands-and-tools.md](./commands-and-tools.md) | Configuring hooks (`CWD = .agents/`), running `rollback`/`prune`/`inspect` CLI commands, managing `artifacts/` reference retention, or promoting reusable tools into `artifacts/tools/` |
-| **Agents, `/approve`, `/handoff`, Models & Onboarding** | [agents-and-handoff.md](./agents-and-handoff.md) | First-time Setup Wizard (language, 4 task profiles, optional `.diff`), clickable `/approve` & `/handoff` menus, 2-Pool Swarm Model Matrix, `@planner` (`/grill-me`/`/plan`), `auto-boost` & `auto-learn`, 10-element agent schema, `Post-Approval Auto-Fix`, or `3–7` day bug reminders |
+| **Agents, `/approve`, `/handoff`, Task Following & Models** | [agents-and-handoff.md](./agents-and-handoff.md) | First-time Setup Wizard (4 profiles + `.diff`), clickable `/approve` & `/handoff` menus, cross-session task tracking, 2-Pool Swarm Model Matrix, `@planner`, `auto-boost` & `auto-learn`, 10-element schema, or `3–7`d bug reminders |
+| **AI Safety Guardrails (`9` Risks)** | [ai-safety-guardrails.md](./ai-safety-guardrails.md) | High-risk planning, untrusted/external inputs, anti-hallucination, bias, data leakage, prompt injection, data poisoning, drift, over-reliance, excessive agency, and resource overuse |
 
 ---
 
-## Cross-Task Swarm Safety & Skill Quick Links
-- **Swarm Workspace Isolation on Dirty Working Trees:** When spawning Tier 2 `swarm` workers on a repository with uncommitted local changes, **never** use `workspace:"share"` (git worktree checks out `HEAD` and omits uncommitted edits). Use `workspace:"inherit"` with strictly disjoint file ownership per worker plus a consolidated Pre-Action Backup before edits begin. Reserve `workspace:"share"` or `"branch"` strictly for clean, committed working trees.
-- **Skills:** [project-tasks](../skills/project-tasks/SKILL.md) | [plan-and-build](../skills/plan-and-build/SKILL.md) | [verify-and-debug](../skills/verify-and-debug/SKILL.md) | [auto-boost](../skills/auto-boost/SKILL.md) | [auto-learn](../skills/auto-learn/SKILL.md) | [workflow-ops](../skills/workflow-ops/SKILL.md)
+## 1. Directory Map
+- `AGENTS.md` (Lean Root Index $\le 8,000$ bytes) | `MANUAL_EN.md` | `MANUAL_TH.md` | `{{SRC_DIR}}` (Source) | `{{TEST_DIR}}` (Tests)
+- `.agents/` — `agents/` (`5` Agents), `skills/` (`6` Skills), `rules/` (`5` files), `hooks.json`, `scripts/` (`workflow_ops.py`, `workflow_hooks.py`, `verify_workflow.py`, `test_workflow_ops_and_hooks.py`), `workflows/` (`project_fanout.py`), `templates/` (MCP + `profiles/{coding,visual-video,docs-data,all-in-one}.json`), `ck/` (`context.json`, `CONTEXT.md`, `HANDOFF.md`, `tasks.json`, `history/`)
+- `artifacts/` — User-managed reference records (**never auto-deleted**): `Conversations/`, `user-requirements/`, `blueprints/`, `project-memory/`, `diffs/`, `reviews/`, `handoffs/`, `comments/`, `bug-reports/`, `solutions/`, `Lessons/`, `agent-confession/`, `tools/` *(one-off scripts use Antigravity's session `scratch/`, never workspace `artifacts/scratch/`)*
+- `backup/` — `backup/YYYYMMDDTHHMMSSffffffZ_<topic>/` + `manifest.json` (`SHA-256`, **max `30` days** auto-pruned)
+
+## 2. Lean Agent Ecosystem (`5` Agents)
+*Full 2-Pool Swarm Model+Effort Matrix (`Claude Models` -> `Gemini Models` with `Gemini Neon` & `Gemini Helium`) and 10-element schema live in [agents-and-handoff.md](./agents-and-handoff.md) §4–§5.*
+- **👑 @lead** ([lead.md](../agents/lead.md) • `pro`) — Setup Wizard, Dynamic Triage, `/approve`, Exclusive Dispatcher, Evidence Closure
+- **🧭 @planner** ([planner.md](../agents/planner.md) • `pro`) — Strategy, Workflow Design, Blueprints (`U-IDs`), `/grill-me` & `/plan`
+- **🏗️ @builder** ([builder.md](../agents/builder.md) • `flash`) — Pre-Action Backup, Minimal Diff, Scripts/Prompts/Python Reports, `/simplify`
+- **🧪 @verifier** ([verifier.md](../agents/verifier.md) • `flash`, Read-Only) — Dynamic QA, Static Diff, Continuity & Python Fact-Check
+- **🔎 @researcher** ([researcher.md](../agents/researcher.md) • `flash_lite`, Read-Only) — Codebase, Docs, Trends & Raw Data Discovery
+
+## 3. Modular Skills Directory (`6` Skills)
+*Prompt triggers: `/vibe`, `/design`, `/approve`, `/code`, `/simplify`, `/test`, `/debug`, `/audit`, `/finalize`, `/auto-boost`, `/auto-learn`, `/ck`, `/handoff`, `/refactor-agents`, `/concept`, `/no-code`, `/no-detail`, `/more-detail`.*
+- [project-tasks](../skills/project-tasks/SKILL.md) | [plan-and-build](../skills/plan-and-build/SKILL.md) | [verify-and-debug](../skills/verify-and-debug/SKILL.md) | [auto-boost](../skills/auto-boost/SKILL.md) | [auto-learn](../skills/auto-learn/SKILL.md) | [workflow-ops](../skills/workflow-ops/SKILL.md)
+
+## 4. Triage (`Tier 0–2`), Swarm Safety & Core Directives
+- **3-Tier Auto Triage:** **Tier 0** (1–2 lines / `<= 3` reads); **Tier 1** (`1–10` files via `invoke_subagent` — trigger/suggest [auto-boost](../skills/auto-boost/SKILL.md) on complex problems or persistent bugs); **Tier 2** (`>= 11` files or `>= 2` disjoint workstreams via `swarm`; multi-file read fan-outs via `run_workflow`).
+- **Swarm Workspace Isolation on Dirty Working Trees:** On uncommitted local changes, **never** use `workspace:"share"` (git worktree checks out `HEAD` and omits uncommitted edits). Use `workspace:"inherit"` with disjoint file ownership plus a consolidated Pre-Action Backup.
+- **4-Pillar Sync & Blueprints:** Architectural/workflow changes require a `U-ID` blueprint in `artifacts/blueprints/` and same-turn updates to `user-requirements/`, `project-memory/` (ADR), `Conversations/`, and `backup/`.
+
+## 5. Standard Tech Stack & Skills by Domain
+*Built-in defaults applied alongside `{{TECH_STACK}}` (override per project when needed):*
+- **Coding:** Python 3.11+ (`uv`/`pip`, `pytest`, `ruff`) or TypeScript/Node.js LTS (`pnpm`/`npm`, `vitest`, `eslint`, `prettier`) + `git`; always run linter & unit tests before completion.
+- **Visual & Video:** `FFmpeg`/`FFprobe`, `Remotion` + `TailwindCSS`, Python (`google-genai`, `pillow`, `moviepy`), Gemini media models; verify `assets/ > 0KB`, sync audio via `ffprobe`, inspect rendered video streams & keyframes.
+- **Docs & Data Analysis:** Python (`pandas`, `numpy`, `openpyxl`, `duckdb`), `matplotlib`/`seaborn`/`plotly`, `pypdf`/`pdfplumber`/`python-docx`/`reportlab`/`weasyprint`; zero mental math (always run Python), profile schemas first, export deliverables into `output/`.

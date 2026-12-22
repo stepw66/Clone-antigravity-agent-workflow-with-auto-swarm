@@ -75,7 +75,7 @@ Open a terminal inside **your project's main folder** and run one line:
 
 </details>
 
-> **Recommended Tip — Enable "Turbo Mode":** Because this workflow already guards edits with a clickable `/approve` plan menu and `PreToolUse` safety hooks, turning on **Turbo Mode** in Antigravity reduces repetitive command-approval popups while keeping your safety guardrails active.  
+> **Optional Setting — "Turbo Mode" (Defense-in-Depth Note):** `PreToolUse` backup guards cover `edit_file` and `write_file` only (and `run_command` regex checks are best-effort defense-in-depth — they do **not** guard arbitrary shell redirections or external MCP write tools, and are **not** a security boundary). Enable **Turbo Mode** only if you are working inside a Git-backed or OS/host-sandboxed project and still review `/approve` plans carefully.  
 > **Start chatting in Antigravity:** Once installation is complete, use **`/plan`** to begin project planning, or **`/grill-me`** to elicit requirements step-by-step (and `/vibe <task>` once ready to build). All responses and saved `artifacts/` stay in your initially selected language regardless of the language you type in — if you ask to switch languages, the assistant will ask whether to make it permanent and update `AGENTS.md` automatically. Full beginner guides are in [MANUAL_EN.md](./MANUAL_EN.md) and [MANUAL_TH.md](./MANUAL_TH.md).
 
 ### Documentation Hub
@@ -232,7 +232,7 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 
 </details>
 
-> **คำแนะนำ — เปิด "Turbo Mode":** เนื่องจากเวิร์กโฟลว์นี้มีเมนูคลิก `/approve` คุมแผนก่อนแก้และฮุค `PreToolUse` กันคำสั่งอันตรายอยู่แล้ว การเปิด **Turbo Mode** ใน Antigravity จะช่วยลดป๊อปอัปขออนุมัติคำสั่งซ้ำซ้อนโดยยังคงเกราะป้องกันเดิมไว้ครบ  
+> **ตัวเลือกเสริม — "Turbo Mode" (หมายเหตุด้านขอบเขตความปลอดภัย):** ฮุค `PreToolUse` สำหรับตรวจ Pre-Action Backup คุ้มครองเฉพาะเครื่องมือ `edit_file` และ `write_file` เท่านั้น (ส่วนการตรวจ `run_command` เป็นเพียงเกราะเสริมเชิงรับแบบ best-effort ไม่ครอบคลุมการเขียนไฟล์ผ่าน shell หรือ MCP write tool ภายนอก และ **ไม่ใช่** security boundary) จึงควรเปิด **Turbo Mode** เฉพาะในโปรเจกต์ที่มี Git หรือทำงานใน OS/host sandbox ที่ปลอดภัย และอ่านแผน `/approve` ให้รอบคอบทุกครั้ง  
 > **เริ่มใช้งานใน Antigravity ได้เลย:** เมื่อติดตั้งเสร็จ ให้ใช้ **`/plan`** เพื่อเริ่มวางแผนโปรเจกต์ หรือ **`/grill-me`** เพื่อซักถามเก็บความต้องการทีละขั้น (และใช้ `/vibe <สิ่งที่อยากสร้าง>` เมื่อพร้อมลงมือทำ) โดยไม่ว่าคุณจะพิมพ์ภาษาใดระหว่างสนทนา คำตอบและเอกสาร `artifacts/` ทั้งหมดจะคงภาษาที่เลือกไว้ตอนแรกเสมอ หากขอเปลี่ยนภาษา AI จะถามก่อนว่าต้องการเปลี่ยนถาวรหรือไม่และอัปเดต `AGENTS.md` ให้อัตโนมัติ อ่านคู่มือฉบับเต็มได้ที่ [MANUAL_TH.md](./MANUAL_TH.md)
 
 ### สนับสนุนโปรเจกต์ (Sponsor)

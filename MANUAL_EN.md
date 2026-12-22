@@ -47,7 +47,7 @@ You do **not** need a programming background to use this workflow. It turns your
 
 | Mechanism | Enforcement Level | Actual Runtime Behavior |
 |---|---|---|
-| `AGENTS.md` `24,000`-byte cap & folder discovery | **Antigravity App (Automatic)** | Truncated above 24 KB; Antigravity walks up from opened files to the workspace root. |
+| `AGENTS.md` `8,000`-byte lean budget & folder discovery | **Workflow Auditor + Antigravity App** | Enforced `<= 8,000` bytes by `verify_workflow.py` (55%+ smaller to save tokens every session; Antigravity itself truncates at 24 KB). |
 | `SessionStart` language check, memory & bug check (`hooks.json`) | **Hook Script (Automatic)** | Runs `scripts/workflow_hooks.py session-start` (with working folder `.agents/`) to spot unfilled `{{CHAT_AND_ARTIFACTS_LANGUAGE}}`, load the latest checkpoint/handoff pointer, and remind you about unresolved `3–7` day bug reports. |
 | `PreToolUse` backup, Git & `artifacts/` guard | **Hook Script (Automatic)** | Blocks `edit_file`/`write_file` if today's backup is missing, blocks unauthorized Git branch creation (`checkout -b`, `switch -c`, `branch <name>`), blocks destructive Git (`reset --hard`, `clean -f`, `checkout -- .`), blocks commands that delete `artifacts/`, and evaluates custom forbidden patterns. |
 | `PostToolUse` workflow health check (`last_alert.log`) | **Hook Script (Automatic)** | Runs `verify_workflow.audit_workspace()` after editing workflow files; writes or clears `.agents/ck/last_alert.log`. |
@@ -294,11 +294,10 @@ Gather the details below before filling in the blanks. Each item matches one of 
 
 ## 6. Customizing Your Workflow: Adding Agents, Rules, Restrictions & Skills (+ Turbo Mode Tip)
 
-### 6.1 Recommended Setting: Enable "Turbo Mode" (Reduce Redundant Approvals)
+### 6.1 Optional Setting: "Turbo Mode" (Scope & Safety Boundaries)
 
-- **Why Enable Turbo Mode:** This workflow already protects you with a clickable plan-level **`/approve`** menu (`ask_question`) before editing files, plus automatic **`PreToolUse`** hooks that block missing backups, unauthorized Git branches, destructive Git commands, and deleting `artifacts/`. Without **Turbo Mode**, Antigravity will also ask you to click approve on every routine backup, test, and inspection command — creating redundant approval popups.
-- **What Changes With Turbo Mode On:** You review and approve the full plan **once** in the clickable `/approve` menu, and then the AI executes routine backup, test, and verification commands smoothly without interrupting you on every single step.
-- **Safety Reminder:** Keep `.agents/hooks.json` (`PreToolUse`) enabled so deterministic safety blocks stay active even in Turbo Mode, and always review the `/approve` plan before clicking Approve.
+- **Trade-off to Understand First:** Turning on **Turbo Mode** reduces repetitive command-approval popups for routine backup, test, and inspection commands after you approve a plan via `/approve`. However, **`PreToolUse` backup guards cover `edit_file` and `write_file` only** — they do **not** intercept arbitrary file writes via `run_command` (e.g., shell redirections, `sed`, `python -c`) or non-listed external MCP write tools, and command regex checks are defense-in-depth rather than a security boundary.
+- **When It Is Appropriate:** Keep Turbo Mode **off** by default for sensitive workspaces. Enable it only when paired with a Git-tracked repository or an OS/host-enforced sandbox, keep `.agents/hooks.json` (`PreToolUse`) enabled, and always review `/approve` plans carefully before clicking Approve.
 
 ### 6.2 How to Add a New Agent (`.agents/agents/<name>.md`)
 
@@ -313,7 +312,7 @@ Gather the details below before filling in the blanks. Each item matches one of 
 ### 6.3 How to Add a New Rule
 
 Follow **Progressive Disclosure** (write each rule once in the right place — never duplicate paragraphs across files):
-- **Universal rule needed on every turn:** Add `1` concise bullet to [AGENTS.md](./AGENTS.md) (§3, §6, or §9) while keeping `AGENTS.md` `<= 24,000` bytes.
+- **Universal rule needed on every turn:** Add `1` concise bullet to [AGENTS.md](./AGENTS.md) (§2 or §3) while keeping `AGENTS.md` `<= 8,000` bytes (or put detailed rules in `.agents/rules/*.md`, including [ai-safety-guardrails.md](./.agents/rules/ai-safety-guardrails.md)).
 - **Task-specific detailed rule:** Add it to the matching file under `.agents/rules/`:
   - [coding-and-safety.md](./.agents/rules/coding-and-safety.md) — code hygiene, blast radius, backup/rollback.
   - [commands-and-tools.md](./.agents/rules/commands-and-tools.md) — CLI tools, hooks, `artifacts/` & `backup/` hygiene.
@@ -326,7 +325,7 @@ Follow **Progressive Disclosure** (write each rule once in the right place — n
 Choose the enforcement level that matches the risk:
 1. **Prompt-Level Restrictions (Behavioral Rules):**
    - Add domain rules or protected invariants to [AGENTS.md](./AGENTS.md) §6 (`Hard Constraints`), [.agents/rules/coding-and-safety.md](./.agents/rules/coding-and-safety.md), and [.agents/skills/project-tasks/SKILL.md](./.agents/skills/project-tasks/SKILL.md) §3 (`Domain Constraints` / `Never Cut List`).
-2. **Hard Automatic Restrictions (`PreToolUse` Hook — Enforced Even in Turbo Mode):**
+2. **Automatic Hook Guardrails (`PreToolUse` — Defense-in-Depth for `edit_file`/`write_file` & `run_command`):**
    - **Block dangerous terminal commands automatically:** Add a regex pattern to `FORBIDDEN_COMMAND_REGEX` (or the deny patterns list) inside [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py).
    - **Require Pre-Action Backup on extra critical files/folders:** Add their relative paths to `PROTECTED_PATHS` in [.agents/scripts/workflow_hooks.py](./.agents/scripts/workflow_hooks.py).
    - **Verify with a Unit Test:** Add a test case in [.agents/scripts/test_workflow_ops_and_hooks.py](./.agents/scripts/test_workflow_ops_and_hooks.py) confirming the blocked command returns `decision == "deny"`, then run `python .agents/scripts/workflow_ops.py inspect --mode quick` (`Exit 0`).
@@ -385,7 +384,8 @@ Agents are specialized AI roles stored in `.agents/agents/*.md` with strict boun
 | **[plan-and-build](./.agents/skills/plan-and-build/SKILL.md)** | `/vibe`, `/design`, `/approve`, `/code`, `/simplify`, `/finalize` | `@lead`, `@planner`, `@builder` | Governs the end-to-end delivery lifecycle: planning (`U-IDs`), clickable `/approve`, Pre-Action Backup, Minimal Diff, `/simplify` (`Behavior > Performance > Size`, no fake config/DSL logic, hidden-coupling check before deleting dead code), and Evidence Closure (tailored per domain profile). |
 | **[verify-and-debug](./.agents/skills/verify-and-debug/SKILL.md)** | `/test`, `/debug`, `/audit` | `@lead`, `@verifier` | Enforces real command/test execution (`Never Inherit a Pass Across Changes`, timeouts/truncated outputs count as `FAIL`), Causal-Chain RCA (`Attack the Premise` at $N=2$, Circuit Breaker at $N \ge 3$), Static Diff audits with fresh post-edit evidence, and Anti-Reward Hacking. |
 | **[auto-boost](./.agents/skills/auto-boost/SKILL.md)** | `/auto-boost` or complex bugs / multi-file designs | `@lead` (+ subagents) | Automated 3-stage pipeline: `2` parallel `invoke_subagent` investigation angles -> main-chat deep synthesis -> bounded `3`-round Build/Verify loop (recommends native `/boost` only if unresolved after `3` rounds). |
-| **[auto-learn](./.agents/skills/auto-learn/SKILL.md)** | `/auto-learn`, recurring fixes, agent mistakes, or rule updates | `@lead` | Distills lessons into the right permanent target (`Test/Lint -> Rule -> Skill -> Solution Doc`), checks existing files to avoid duplicates, and presents a clickable `/approve` proposal. |
+| **[auto-learn](./.agents/skills/auto-learn/SKILL.md)** | `/auto-learn`, recurring fixes, agent mistakes, rule updates, or repeatable procedures | `@lead` | Distills lessons into `Test/Lint`, `Rule Draft`, or `New Skill Scaffold` (including Agent YAML registration), checks existing files/Harness to avoid duplicates, and presents a clickable `/approve` proposal. |
+| **Task Following & AI Safety (`9` Risks)** | `workflow_ops.py task` / [ai-safety-guardrails.md](./.agents/rules/ai-safety-guardrails.md) | `@lead` / Hooks | Tracks persistent tasks in `.agents/ck/tasks.json` (surfaced on `SessionStart`, paired with Harness `update_steps`) and enforces `9`-risk AI safety guardrails (anti-hallucination, bias, data leakage, prompt injection, data poisoning, drift, over-reliance, excessive agency, resource overuse). |
 | **[workflow-ops](./.agents/skills/workflow-ops/SKILL.md)** | `/ck`, `/handoff`, `/refactor-agents`, logging & backups | All `5` Agents | Governs `workflow_ops.py` lifecycle operations: Rolling `15` Checkpoints, `> 450K` `/handoff` packets, `30`-day backup retention, `artifacts/` indexing, and `verify_workflow.py` audits. |
 
 ### 7.3 Foundational Capabilities by Domain (`AGENTS.md` §10)
